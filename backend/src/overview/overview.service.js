@@ -190,28 +190,6 @@ class OverviewService {
     });
   }
 
-  rum(auth, q) {
-    return this.cached(auth, 'rum', q, async () => {
-      const pids = await this.projectIds(auth, q.projectId);
-      const r = await this.db.one(
-        `SELECT coalesce(sum(r.views), 0)::int AS views, coalesce(sum(r.errors), 0)::int AS errors,
-           percentile_cont(0.75) WITHIN GROUP (ORDER BY r.lcp_p75) AS lcp, percentile_cont(0.75) WITHIN GROUP (ORDER BY r.cls_p75) AS cls,
-           percentile_cont(0.75) WITHIN GROUP (ORDER BY r.inp_p75) AS inp, count(DISTINCT r.monitor_id)::int AS sites
-         FROM rum_minutes r JOIN monitors m ON m.id = r.monitor_id
-         WHERE m.org_id = $1 AND r.minute > now() - interval '24 hours' AND ($2::bigint[] IS NULL OR m.project_id = ANY($2))`, [auth.orgId, pids]);
-      return r;
-    });
-  }
-
-  mailbox(auth) {
-    return this.cached(auth, 'mailbox', {}, async () => {
-      const r = await this.db.one(
-        `SELECT count(*)::int AS accounts, count(*) FILTER (WHERE status = 'connected')::int AS healthy, count(*) FILTER (WHERE status IN ('needs_attention', 'error'))::int AS broken,
-           coalesce(avg(sync_lag_ms) FILTER (WHERE status = 'connected'), 0)::int AS avg_lag_ms FROM mail_accounts WHERE org_id = $1`, [auth.orgId]);
-      const unread = await this.db.one("SELECT count(*)::int AS n FROM mail_messages WHERE org_id = $1 AND NOT is_read AND received_at > now() - interval '30 days'", [auth.orgId]);
-      return { accounts: r.accounts, healthy: r.healthy, broken: r.broken, avgLagMs: r.avg_lag_ms, unread: unread.n };
-    });
-  }
 }
 
 module.exports = { OverviewService, RANGES };

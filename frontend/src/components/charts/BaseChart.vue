@@ -13,7 +13,11 @@ let themeObserver;
 function render() {
   if (!chart.value) return;
   const p = palette();
-  chart.value.setOption(merge(baseOption(p), props.option), true);
+  try {
+    chart.value.setOption(merge(baseOption(p), props.option), true);
+  } catch (err) {
+    console.error('[BaseChart] failed to render option', err);
+  }
 }
 
 onMounted(() => {

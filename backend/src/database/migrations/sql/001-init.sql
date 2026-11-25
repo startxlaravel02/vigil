@@ -28,7 +28,7 @@ CREATE TABLE organizations (
   grace_until TIMESTAMPTZ,
   stripe_customer_id TEXT,
   stripe_subscription_id TEXT,
-  enforce_2fa BOOLEAN NOT NULL DEFAULT false,
+  enforce2fa BOOLEAN NOT NULL DEFAULT false,
   timezone TEXT NOT NULL DEFAULT 'UTC',
   settings JSONB NOT NULL DEFAULT '{}',
   is_system BOOLEAN NOT NULL DEFAULT false,
@@ -138,9 +138,6 @@ CREATE TABLE usage_counters (
   org_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
   period DATE NOT NULL,
   check_runs BIGINT NOT NULL DEFAULT 0,
-  mail_sent INT NOT NULL DEFAULT 0,
-  mail_sent_day DATE,
-  mail_sent_today INT NOT NULL DEFAULT 0,
   UNIQUE (org_id, period)
 );
 
@@ -321,26 +318,6 @@ CREATE INDEX rollups_hourly_bucket_idx ON rollups_hourly (bucket);
 
 CREATE TABLE rollups_daily (LIKE rollups_hourly INCLUDING ALL);
 
-CREATE TABLE rum_minutes (
-  monitor_id BIGINT NOT NULL,
-  minute TIMESTAMPTZ NOT NULL,
-  page TEXT NOT NULL,
-  views INT NOT NULL,
-  lcp_p75 DOUBLE PRECISION,
-  cls_p75 DOUBLE PRECISION,
-  inp_p75 DOUBLE PRECISION,
-  errors INT NOT NULL DEFAULT 0,
-  PRIMARY KEY (monitor_id, minute, page)
-);
-CREATE INDEX rum_minutes_minute_idx ON rum_minutes (monitor_id, minute);
-
-CREATE TABLE heartbeats (
-  monitor_id BIGINT PRIMARY KEY REFERENCES monitors(id) ON DELETE CASCADE,
-  last_ping_at TIMESTAMPTZ,
-  last_status TEXT,
-  ping_count BIGINT NOT NULL DEFAULT 0
-);
-
 CREATE TABLE baselines (
   monitor_id BIGINT PRIMARY KEY REFERENCES monitors(id) ON DELETE CASCADE,
   hash TEXT NOT NULL,
@@ -498,174 +475,6 @@ CREATE TABLE monitor_templates (
 );
 CREATE INDEX monitor_templates_org_idx ON monitor_templates (org_id, name);
 
-CREATE TABLE mail_accounts (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  org_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  provider TEXT NOT NULL,
-  email TEXT NOT NULL,
-  display_name TEXT,
-  color TEXT NOT NULL DEFAULT '#3b5bdb',
-  signature TEXT,
-  aliases JSONB NOT NULL DEFAULT '[]',
-  auth_type TEXT NOT NULL,
-  settings JSONB NOT NULL,
-  credentials_enc TEXT NOT NULL,
-  restricted BOOLEAN NOT NULL DEFAULT false,
-  status TEXT NOT NULL DEFAULT 'connecting',
-  sync_error TEXT,
-  last_sync_at TIMESTAMPTZ,
-  sync_lag_ms INT,
-  monitor_id BIGINT REFERENCES monitors(id) ON DELETE SET NULL,
-  UNIQUE (org_id, email)
-);
-CREATE INDEX mail_accounts_status_idx ON mail_accounts (status);
-CREATE INDEX mail_accounts_monitor_idx ON mail_accounts (monitor_id);
-
-CREATE TABLE mail_account_members (
-  account_id BIGINT NOT NULL REFERENCES mail_accounts(id) ON DELETE CASCADE,
-  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  PRIMARY KEY (account_id, user_id)
-);
-CREATE INDEX mail_account_members_user_idx ON mail_account_members (user_id);
-
-CREATE TABLE mail_folders (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  account_id BIGINT NOT NULL REFERENCES mail_accounts(id) ON DELETE CASCADE,
-  path TEXT NOT NULL,
-  role TEXT,
-  uidvalidity BIGINT,
-  last_uid BIGINT NOT NULL DEFAULT 0,
-  oldest_uid BIGINT,
-  initial_done BOOLEAN NOT NULL DEFAULT false,
-  unread_count INT NOT NULL DEFAULT 0,
-  UNIQUE (account_id, path)
-);
-
-CREATE TABLE mail_threads (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  org_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  subject_norm TEXT NOT NULL,
-  last_message_at TIMESTAMPTZ NOT NULL,
-  message_count INT NOT NULL DEFAULT 1,
-  assigned_to BIGINT REFERENCES users(id) ON DELETE SET NULL,
-  snoozed_until TIMESTAMPTZ
-);
-CREATE INDEX mail_threads_org_last_idx ON mail_threads (org_id, last_message_at DESC);
-CREATE INDEX mail_threads_assignee_idx ON mail_threads (org_id, assigned_to, last_message_at DESC);
-CREATE INDEX mail_threads_snooze_idx ON mail_threads (snoozed_until) WHERE snoozed_until IS NOT NULL;
-CREATE INDEX mail_threads_assigned_user_idx ON mail_threads (assigned_to);
-
-CREATE TABLE mail_messages (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  org_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  account_id BIGINT NOT NULL REFERENCES mail_accounts(id) ON DELETE CASCADE,
-  folder_id BIGINT NOT NULL REFERENCES mail_folders(id) ON DELETE CASCADE,
-  thread_id BIGINT REFERENCES mail_threads(id) ON DELETE SET NULL,
-  uid BIGINT NOT NULL,
-  message_id TEXT,
-  in_reply_to TEXT,
-  from_email TEXT,
-  from_name TEXT,
-  to_json JSONB NOT NULL DEFAULT '[]',
-  cc_json JSONB NOT NULL DEFAULT '[]',
-  subject TEXT NOT NULL DEFAULT '',
-  snippet TEXT NOT NULL DEFAULT '',
-  body_text TEXT NOT NULL DEFAULT '',
-  body_path TEXT,
-  received_at TIMESTAMPTZ NOT NULL,
-  is_read BOOLEAN NOT NULL DEFAULT false,
-  is_starred BOOLEAN NOT NULL DEFAULT false,
-  has_attachments BOOLEAN NOT NULL DEFAULT false,
-  search_vector TSVECTOR GENERATED ALWAYS AS (
-    setweight(to_tsvector('simple', coalesce(subject, '')), 'A') ||
-    setweight(to_tsvector('simple', coalesce(from_name, '') || ' ' || coalesce(from_email, '')), 'B') ||
-    setweight(to_tsvector('simple', coalesce(body_text, '')), 'C')
-  ) STORED,
-  UNIQUE (account_id, folder_id, uid)
-);
-CREATE INDEX mail_messages_org_received_idx ON mail_messages (org_id, received_at DESC, id DESC);
-CREATE INDEX mail_messages_thread_idx ON mail_messages (thread_id, received_at);
-CREATE INDEX mail_messages_folder_idx ON mail_messages (account_id, folder_id, received_at DESC);
-CREATE INDEX mail_messages_msgid_idx ON mail_messages (org_id, message_id);
-CREATE INDEX mail_messages_folder_fk_idx ON mail_messages (folder_id);
-CREATE INDEX mail_messages_search_idx ON mail_messages USING GIN (search_vector);
-
-CREATE TABLE mail_attachments (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  message_id BIGINT NOT NULL REFERENCES mail_messages(id) ON DELETE CASCADE,
-  filename TEXT NOT NULL,
-  mime TEXT NOT NULL,
-  size INT NOT NULL,
-  storage_path TEXT NOT NULL,
-  content_id TEXT
-);
-CREATE INDEX mail_attachments_message_idx ON mail_attachments (message_id);
-
-CREATE TABLE mail_labels (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  org_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  color TEXT NOT NULL DEFAULT '#7c5cff',
-  UNIQUE (org_id, name)
-);
-
-CREATE TABLE mail_message_labels (
-  message_id BIGINT NOT NULL REFERENCES mail_messages(id) ON DELETE CASCADE,
-  label_id BIGINT NOT NULL REFERENCES mail_labels(id) ON DELETE CASCADE,
-  PRIMARY KEY (message_id, label_id)
-);
-CREATE INDEX mail_message_labels_label_idx ON mail_message_labels (label_id);
-
-CREATE TABLE mail_drafts (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  org_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  account_id BIGINT NOT NULL REFERENCES mail_accounts(id) ON DELETE CASCADE,
-  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  payload JSONB NOT NULL
-);
-CREATE INDEX mail_drafts_account_idx ON mail_drafts (account_id);
-
-CREATE TABLE mail_outbox (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  org_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  account_id BIGINT NOT NULL REFERENCES mail_accounts(id) ON DELETE CASCADE,
-  user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
-  payload JSONB NOT NULL,
-  send_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  status TEXT NOT NULL DEFAULT 'queued',
-  attempts INT NOT NULL DEFAULT 0,
-  error TEXT
-);
-CREATE INDEX mail_outbox_due_idx ON mail_outbox (status, send_at);
-CREATE INDEX mail_outbox_account_idx ON mail_outbox (account_id);
-
-CREATE TABLE mail_rules (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  org_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  conditions JSONB NOT NULL,
-  actions JSONB NOT NULL,
-  active BOOLEAN NOT NULL DEFAULT true
-);
-CREATE INDEX mail_rules_org_idx ON mail_rules (org_id);
-
-CREATE TABLE mail_notes (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  thread_id BIGINT NOT NULL REFERENCES mail_threads(id) ON DELETE CASCADE,
-  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  body TEXT NOT NULL
-);
-CREATE INDEX mail_notes_thread_idx ON mail_notes (thread_id);
-CREATE INDEX mail_notes_user_idx ON mail_notes (user_id);
-
-CREATE TABLE mail_canned_replies (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  org_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  body TEXT NOT NULL
-);
-CREATE INDEX mail_canned_org_idx ON mail_canned_replies (org_id);
-
 CREATE TABLE audit_logs (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   org_id BIGINT REFERENCES organizations(id) ON DELETE CASCADE,
@@ -681,31 +490,6 @@ CREATE INDEX audit_logs_org_created_idx ON audit_logs (org_id, created_at DESC, 
 CREATE INDEX audit_logs_org_entity_idx ON audit_logs (org_id, entity_type, entity_id);
 CREATE INDEX audit_logs_actor_idx ON audit_logs (actor_id);
 
-CREATE TABLE webhook_endpoints (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  org_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  url TEXT NOT NULL,
-  secret_enc TEXT NOT NULL,
-  events TEXT[] NOT NULL,
-  active BOOLEAN NOT NULL DEFAULT true
-);
-CREATE INDEX webhook_endpoints_org_idx ON webhook_endpoints (org_id);
-
-CREATE TABLE webhook_deliveries (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  endpoint_id BIGINT NOT NULL REFERENCES webhook_endpoints(id) ON DELETE CASCADE,
-  event TEXT NOT NULL,
-  payload JSONB NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending',
-  attempts INT NOT NULL DEFAULT 0,
-  next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  response_status INT,
-  response TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX webhook_deliveries_endpoint_idx ON webhook_deliveries (endpoint_id, created_at DESC);
-CREATE INDEX webhook_deliveries_due_idx ON webhook_deliveries (status, next_attempt_at) WHERE status IN ('pending','retry');
-
 CREATE TABLE inbox_notifications (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -718,26 +502,6 @@ CREATE TABLE inbox_notifications (
 CREATE INDEX inbox_notifications_user_idx ON inbox_notifications (user_id, read_at, created_at DESC);
 CREATE INDEX inbox_notifications_org_idx ON inbox_notifications (org_id);
 
-CREATE TABLE reports (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  org_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  project_id BIGINT REFERENCES projects(id) ON DELETE SET NULL,
-  period TEXT NOT NULL,
-  file_path TEXT
-);
-CREATE INDEX reports_org_period_idx ON reports (org_id, period);
-CREATE INDEX reports_project_idx ON reports (project_id);
-
-CREATE TABLE report_schedules (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  org_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  project_id BIGINT REFERENCES projects(id) ON DELETE CASCADE,
-  frequency TEXT NOT NULL,
-  recipients TEXT[] NOT NULL,
-  last_sent_at TIMESTAMPTZ
-);
-CREATE INDEX report_schedules_org_idx ON report_schedules (org_id);
-CREATE INDEX report_schedules_project_idx ON report_schedules (project_id);
 
 CREATE TABLE feature_flags (
   key TEXT PRIMARY KEY,
@@ -776,8 +540,7 @@ BEGIN
     'plans','organizations','users','memberships','invitations','api_keys','sessions','auth_tokens','subscriptions','usage_counters',
     'alert_channels','alert_policies','projects','locations','monitor_groups','monitors','incidents',
     'maintenance_windows','status_pages','status_components','status_incidents','status_updates','status_subscribers',
-    'saved_views','monitor_templates','mail_accounts','mail_folders','mail_threads','mail_messages','mail_attachments',
-    'mail_labels','mail_drafts','mail_outbox','mail_rules','mail_notes','mail_canned_replies','webhook_endpoints','reports','report_schedules'
+    'saved_views','monitor_templates'
   ] LOOP
     EXECUTE format('ALTER TABLE %I ADD COLUMN created_at TIMESTAMPTZ NOT NULL DEFAULT now(), ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT now()', t);
     EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION set_updated_at()', t || '_updated_at', t);
@@ -786,8 +549,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY[
     'organizations','users','invitations','api_keys','alert_channels','alert_policies','projects','locations','monitor_groups','monitors',
     'incidents','maintenance_windows','status_pages','status_components','status_incidents','saved_views','monitor_templates',
-    'mail_accounts','mail_threads','mail_messages','mail_labels','mail_drafts','mail_rules','mail_notes','mail_canned_replies',
-    'webhook_endpoints','reports','report_schedules','sessions'
+    'sessions'
   ] LOOP
     EXECUTE format('ALTER TABLE %I ADD COLUMN public_id UUID NOT NULL DEFAULT gen_random_uuid()', t);
     EXECUTE format('CREATE UNIQUE INDEX %I ON %I (public_id)', t || '_public_id_idx', t);
@@ -796,7 +558,6 @@ END $$;
 
 CREATE INDEX monitors_org_created_idx ON monitors (org_id, created_at DESC, id DESC);
 CREATE INDEX status_pages_org_idx ON status_pages (org_id, created_at DESC);
-CREATE INDEX mail_drafts_user_idx ON mail_drafts (org_id, user_id, updated_at DESC);
 
 CREATE INDEX status_updates_incident_idx ON status_updates (incident_id, created_at);
 

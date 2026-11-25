@@ -39,12 +39,6 @@ class OverviewController {
 
   @Get('recent-incidents') @Perm('view') @Bind(Auth(), ZQuery(scope))
   recent(auth, q) { return this.o.recentIncidents(auth, q); }
-
-  @Get('rum') @Perm('view') @Bind(Auth(), ZQuery(scope))
-  rum(auth, q) { return this.o.rum(auth, q); }
-
-  @Get('mailbox') @Perm('view') @Bind(Auth())
-  mailbox(auth) { return this.o.mailbox(auth); }
 }
 
 module.exports = { OverviewController };

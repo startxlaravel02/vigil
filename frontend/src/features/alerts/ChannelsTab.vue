@@ -75,7 +75,7 @@ async function remove() {
 <template>
   <div class="col" style="gap: 12px">
     <div class="spread"><p class="muted">Where alerts are delivered. Reuse channels across policies.</p><BaseButton v-if="canManage" variant="primary" icon="plus" @click="openForm(null)">Add channel</BaseButton></div>
-    <EmptyState v-if="data && !data.data.length" icon="bell" title="No channels yet" text="Add Slack, email, or a webhook to receive alerts." />
+    <EmptyState v-if="data && !data.data.length" icon="bell" title="No channels yet" text="Add email to receive alerts — in-app notifications already work out of the box." />
     <div class="grid cards">
       <article v-for="c in data?.data" :key="c.id" class="card card-pad ch">
         <div class="row"><span class="ic"><BaseIcon :name="CHANNELS[c.type]?.icon || 'bell'" :size="16" /></span><div class="grow"><strong>{{ c.name }}</strong><div class="muted small">{{ CHANNELS[c.type]?.label || c.type }}</div></div><StatusBadge :status="c.lastError ? 'failed' : c.verified ? 'up' : 'paused'" :label="c.lastError ? 'Error' : c.verified ? 'Verified' : 'Untested'" size="sm" /></div>
@@ -92,7 +92,7 @@ async function remove() {
     <BaseModal v-model="open" :title="edit ? 'Edit channel' : 'Add channel'" width="520px">
       <form class="col" style="gap: 12px" @submit.prevent="save">
         <BaseSelect :model-value="form.type" label="Type" :options="channelTypeOptions" :disabled="!!edit" @update:model-value="setType" />
-        <BaseInput v-model="form.name" label="Name" required placeholder="On-call Slack" :error="errors.name" />
+        <BaseInput v-model="form.name" label="Name" required placeholder="On-call email" :error="errors.name" />
         <SchemaField v-model="form.config" :schema="def.schema" path="config" name="config" required bare :secrets="def.secrets" :errors="errors" />
         <button type="submit" hidden />
       </form>

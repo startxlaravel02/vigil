@@ -22,7 +22,7 @@ class OrgsService {
 
   toDto(r) {
     return {
-      id: r.public_id, name: r.name, slug: r.slug, role: r.role, timezone: r.timezone, enforce2fa: r.enforce_2fa,
+      id: r.public_id, name: r.name, slug: r.slug, role: r.role, timezone: r.timezone, enforce2fa: r.enforce2fa,
       billingStatus: r.billing_status, plan: { code: r.plan_code, name: r.plan_name },
       deletionScheduledAt: r.deletion_scheduled_at, createdAt: r.created_at,
     };

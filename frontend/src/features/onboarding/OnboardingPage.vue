@@ -60,7 +60,7 @@ const createChannel = () => run(async () => {
       </form>
 
       <form v-else class="col" style="gap: 12px" @submit.prevent="createChannel">
-        <h1>Where should alerts go?</h1><p class="muted">Add an email address now; Slack, Telegram and webhooks are available under Alerts.</p>
+        <h1>Where should alerts go?</h1><p class="muted">Add an email address now; in-app notifications already work out of the box.</p>
         <BaseInput v-model="f.email" label="Email" type="email" autofocus />
         <div class="row"><BaseButton type="submit" variant="primary" :loading="busy">Finish</BaseButton><BaseButton variant="ghost" @click="router.push('/overview')">Skip</BaseButton></div>
       </form>

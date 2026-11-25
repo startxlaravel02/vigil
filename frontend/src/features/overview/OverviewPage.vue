@@ -14,7 +14,6 @@ import AttentionList from './AttentionList.vue';
 import UptimeStrips from './UptimeStrips.vue';
 import IncidentTimeline from './IncidentTimeline.vue';
 import OverviewLists from './OverviewLists.vue';
-import SideCards from './SideCards.vue';
 import QuickAdd from '../monitors/QuickAdd.vue';
 import { percent, ms, duration } from '@/utils/format';
 
@@ -63,7 +62,6 @@ const m = computed(() => s.value?.monitors);
       </div>
       <IncidentTimeline :project-id="projectId" class="block" />
       <div class="grid g-four"><OverviewLists :project-id="projectId" /></div>
-      <div class="grid g-four"><SideCards :project-id="projectId" /></div>
     </template>
   </div>
 </template>

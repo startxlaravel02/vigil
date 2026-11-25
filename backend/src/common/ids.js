@@ -2,7 +2,7 @@ const { notFound } = require('./errors');
 
 const TABLES = new Set([
   'projects', 'monitors', 'monitor_groups', 'alert_policies', 'alert_channels', 'incidents', 'status_pages',
-  'mail_accounts', 'mail_labels', 'mail_threads', 'mail_messages', 'users', 'locations', 'maintenance_windows',
+  'users', 'locations', 'maintenance_windows',
 ]);
 
 async function internalId(db, table, orgId, publicId, label) {

@@ -74,6 +74,6 @@ async function run(config, ctx) {
 }
 
 module.exports = {
-  type: 'domain_expiry', kind: 'pull', group: 'Domains and security', label: 'Domain expiry', schema, run,
+  type: 'domain_expiry', kind: 'pull', group: 'Domains and security', label: 'Domain expiry', schema, run, internal: true,
   secrets: [], defaults: { intervalSec: 21600, timeoutMs: 15000, failureThreshold: 3 },
 };

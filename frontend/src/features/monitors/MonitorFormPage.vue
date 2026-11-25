@@ -35,7 +35,6 @@ const monitors = ref([]);
 
 const f = reactive({ type: '', name: '', projectId: '', groupId: null, description: '', tags: [], config: {}, thresholds: [], intervalSec: 300, timeoutMs: 10000, locationIds: [], failureThreshold: 2, recoveryThreshold: 1, confirm: true, policyId: null, parentId: null, badgePublic: false });
 const def = computed(() => catalog.byType[f.type]);
-const push = computed(() => def.value?.kind === 'push');
 
 function pickType(t) {
   const d = catalog.byType[t];
@@ -64,7 +63,7 @@ const autoName = () => {
 
 const payload = () => ({
   name: f.name || autoName(), projectId: f.projectId, groupId: f.groupId || null, description: f.description || null, tags: f.tags, config: stripEmpty(f.config), thresholds: f.thresholds,
-  ...(push.value ? {} : { intervalSec: f.intervalSec, timeoutMs: f.timeoutMs, locationIds: f.locationIds.length ? f.locationIds : undefined }),
+  intervalSec: f.intervalSec, timeoutMs: f.timeoutMs, locationIds: f.locationIds.length ? f.locationIds : undefined,
   failureThreshold: f.failureThreshold, recoveryThreshold: f.recoveryThreshold, confirm: f.confirm, policyId: f.policyId || null, parentId: f.parentId || null, badgePublic: f.badgePublic,
 });
 
@@ -108,7 +107,7 @@ const locErr = computed(() => Object.entries(errors.value).filter(([k]) => k.sta
     <div class="page-head">
       <div><h1>{{ editing ? 'Edit monitor' : 'Add monitor' }}</h1><p class="sub">Only the target is required. Everything else has safe defaults.</p></div>
       <div v-if="def" class="row">
-        <BaseButton v-if="!push" icon="zap" :loading="testing" @click="runTest">Test now</BaseButton>
+        <BaseButton icon="zap" :loading="testing" @click="runTest">Test now</BaseButton>
         <BaseButton variant="primary" :loading="busy" :disabled="!f.type" @click="save">{{ editing ? 'Save changes' : 'Create monitor' }}</BaseButton>
       </div>
     </div>
@@ -117,14 +116,14 @@ const locErr = computed(() => Object.entries(errors.value).filter(([k]) => k.sta
         <section class="card card-pad col">
           <div class="g2">
             <BaseSelect v-model="f.type" label="What do you want to monitor?" :disabled="editing">
-              <optgroup v-for="[g, list] in typeGroups" :key="g" :label="g"><option v-for="t in list" :key="t.type" :value="t.type">{{ t.label }}{{ t.kind === 'push' ? ' (push)' : '' }}</option></optgroup>
+              <optgroup v-for="[g, list] in typeGroups" :key="g" :label="g"><option v-for="t in list" :key="t.type" :value="t.type">{{ t.label }}</option></optgroup>
             </BaseSelect>
             <BaseInput v-model="f.name" label="Name (optional)" :error="errors.name" placeholder="Taken from the target" />
           </div>
           <template v-if="def">
             <div class="spread"><h2>Target</h2><p v-if="locErr" class="error-text">{{ locErr }} field(s) need attention</p></div>
             <SchemaField v-model="f.config" :schema="def.configSchema" path="config" name="config" required bare :tabs="def.uiTabs || []" :secrets="def.secrets.map((s) => `config.${s}`)" :errors="errors" class="root" />
-            <div v-if="!push" class="row">
+            <div class="row">
               <BaseButton icon="zap" :loading="testing" @click="runTest">Test now</BaseButton>
               <span v-if="testResult" class="row"><StatusBadge :status="testResult.ok ? 'up' : 'down'" /><span class="small muted">{{ testResult.message || testResult.error }} <template v-if="testResult.responseMs">· {{ ms(testResult.responseMs) }}</template></span></span>
             </div>
@@ -140,31 +139,29 @@ const locErr = computed(() => Object.entries(errors.value).filter(([k]) => k.sta
               <TagInput v-model="f.tags" label="Tags" placeholder="production, eu…" />
             </div>
             <BaseTextarea v-model="f.description" label="Description" :rows="2" />
-            <template v-if="!push">
-              <div class="g3">
-                <BaseInput v-model="f.intervalSec" number label="Check every (seconds)" :hint="`Minimum ${def.minIntervalSec}s on your plan`" :error="errors.intervalSec" />
-                <BaseInput v-model="f.timeoutMs" number label="Timeout (ms)" :error="errors.timeoutMs" />
-                <BaseInput v-model="f.failureThreshold" number label="Failures before alert" />
-              </div>
-              <div v-if="catalog.locations.length" class="col" style="gap: 6px">
-                <span class="lbl">Check from</span>
-                <BaseDropdown :close-on-click="false" width="260px">
-                  <template #trigger="{ open }">
-                    <button type="button" class="loc-trigger" :class="{ open }">
-                      <span>{{ locSummary }}</span>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6" /></svg>
-                    </button>
-                  </template>
-                  <label v-for="l in catalog.locations" :key="l.id" role="menuitem" tabindex="0" class="loc-row">
-                    <input type="checkbox" :checked="f.locationIds.includes(l.id)" @change="toggleLoc(l.id, $event.target.checked)" />
-                    <span>{{ l.name }}</span>
-                    <span v-if="!l.online" class="muted small">offline</span>
-                  </label>
-                </BaseDropdown>
-                <span class="muted small">Leave empty to use the built-in location. Add more under Settings → Probes.</span>
-              </div>
-              <BaseSwitch v-model="f.confirm" label="Confirm from a second location before alerting" />
-            </template>
+            <div class="g3">
+              <BaseInput v-model="f.intervalSec" number label="Check every (seconds)" :hint="`Minimum ${def.minIntervalSec}s on your plan`" :error="errors.intervalSec" />
+              <BaseInput v-model="f.timeoutMs" number label="Timeout (ms)" :error="errors.timeoutMs" />
+              <BaseInput v-model="f.failureThreshold" number label="Failures before alert" />
+            </div>
+            <div v-if="catalog.locations.length" class="col" style="gap: 6px">
+              <span class="lbl">Check from</span>
+              <BaseDropdown :close-on-click="false" width="260px">
+                <template #trigger="{ open }">
+                  <button type="button" class="loc-trigger" :class="{ open }">
+                    <span>{{ locSummary }}</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6" /></svg>
+                  </button>
+                </template>
+                <label v-for="l in catalog.locations" :key="l.id" role="menuitem" tabindex="0" class="loc-row">
+                  <input type="checkbox" :checked="f.locationIds.includes(l.id)" @change="toggleLoc(l.id, $event.target.checked)" />
+                  <span>{{ l.name }}</span>
+                  <span v-if="!l.online" class="muted small">offline</span>
+                </label>
+              </BaseDropdown>
+              <span class="muted small">Leave empty to use the built-in location. Add more under Settings → Probes.</span>
+            </div>
+            <BaseSwitch v-model="f.confirm" label="Confirm from a second location before alerting" />
             <div class="g3">
               <BaseSelect v-model="f.policyId" label="Alert policy" :options="policyOptions" placeholder="Organization default" />
               <BaseSelect v-model="f.parentId" label="Depends on" :options="parentOptions" placeholder="None" />

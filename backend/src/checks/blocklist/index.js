@@ -48,6 +48,6 @@ async function run(config, ctx) {
 }
 
 module.exports = {
-  type: 'blocklist', kind: 'pull', group: 'Mail', label: 'Blocklist (DNSBL)', schema, run,
+  type: 'blocklist', kind: 'pull', group: 'Mail', label: 'Blocklist (DNSBL)', schema, run, internal: true,
   secrets: [], defaults: { intervalSec: 3600, timeoutMs: 10000 },
 };

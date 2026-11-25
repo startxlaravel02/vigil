@@ -23,7 +23,6 @@ function toDto(r, stats) {
     confirm: r.confirm, policyId: r.policy_public_id, parentId: r.parent_public_id, paused: r.paused, badgePublic: r.badge_public,
     locationIds: r.location_ids || [], locationNames: r.location_names || [], isSystem: r.is_system,
     status, statusSince: r.state_since, flapping: !!r.flapping, lastCheckedAt: r.last_checked_at, lastResponseMs: r.last_response_ms, lastMessage: r.last_message,
-    ingestToken: ['heartbeat', 'node_metrics', 'server_metrics', 'rum', 'mailbox_sync'].includes(r.type) ? r.secret_token : undefined,
     createdAt: r.created_at, updatedAt: r.updated_at,
     ...(stats ? stats(r.id) : {}),
   };

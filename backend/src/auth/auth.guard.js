@@ -127,7 +127,7 @@ class AuthGuard {
     if (auth.via === 'apikey') return;
     const orgPublicId = req.headers['x-org-id'] || req.query.org || null;
     const m = await this.cache.get(`m${auth.userId}:${orgPublicId}`, () => this.db.one(
-      `SELECT m.org_id, m.role, m.project_scope, o.public_id AS org_public_id, o.enforce_2fa
+      `SELECT m.org_id, m.role, m.project_scope, o.public_id AS org_public_id, o.enforce2fa
        FROM memberships m JOIN organizations o ON o.id = m.org_id
        WHERE m.user_id = $1 AND o.deleted_at IS NULL ${orgPublicId ? 'AND o.public_id = $2' : ''}
        ORDER BY m.created_at LIMIT 1`, orgPublicId ? [auth.userId, orgPublicId] : [auth.userId]));
@@ -136,7 +136,7 @@ class AuthGuard {
       throw forbidden('You are not a member of this organisation');
     }
     Object.assign(auth, {
-      orgId: m.org_id, orgPublicId: m.org_public_id, role: m.role, projectScope: m.project_scope, enforce2fa: m.enforce_2fa,
+      orgId: m.org_id, orgPublicId: m.org_public_id, role: m.role, projectScope: m.project_scope, enforce2fa: m.enforce2fa,
     });
   }
 

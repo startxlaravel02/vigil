@@ -1,13 +1,11 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
 import { useUiStore } from '@/stores/ui';
-import { useAuthStore } from '@/stores/auth';
 import BaseIcon from '../base/BaseIcon.vue';
 import { NAV } from './nav';
 
 const { t } = useI18n();
 const ui = useUiStore();
-const auth = useAuthStore();
 </script>
 
 <template>
@@ -22,7 +20,6 @@ const auth = useAuthStore();
       </RouterLink>
     </nav>
     <div class="bottom">
-      <RouterLink v-if="auth.isStaff" to="/admin" class="item" @click="ui.mobileNav = false"><BaseIcon name="shield" :size="17" /><span v-if="!ui.collapsed">{{ t('nav.admin') }}</span></RouterLink>
       <RouterLink to="/settings" class="item" @click="ui.mobileNav = false"><BaseIcon name="settings" :size="17" /><span v-if="!ui.collapsed">{{ t('nav.settings') }}</span></RouterLink>
       <button class="item toggle" type="button" :aria-label="ui.collapsed ? 'Expand sidebar' : 'Collapse sidebar'" @click="ui.toggleSidebar()"><BaseIcon :name="ui.collapsed ? 'chevronRight' : 'chevronLeft'" :size="17" /><span v-if="!ui.collapsed">Collapse</span></button>
     </div>

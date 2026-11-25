@@ -63,6 +63,6 @@ async function run(config, ctx) {
 }
 
 module.exports = {
-  type: 'ssl', kind: 'pull', group: 'Domains and security', label: 'SSL certificate', schema, run,
+  type: 'ssl', kind: 'pull', group: 'Domains and security', label: 'SSL certificate', schema, run, internal: true,
   secrets: [], defaults: { intervalSec: 3600, timeoutMs: 10000 },
 };

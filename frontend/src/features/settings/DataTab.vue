@@ -6,7 +6,7 @@ import BaseButton from '@/components/base/BaseButton.vue';
 
 const org = useOrgStore();
 const ui = useUiStore();
-const TABLES = ['projects', 'monitors', 'incidents', 'channels', 'policies', 'maintenance', 'status_pages', 'mail_accounts', 'audit_logs'];
+const TABLES = ['projects', 'monitors', 'incidents', 'channels', 'policies', 'maintenance', 'status_pages', 'audit_logs'];
 const exportJson = () => downloadFile(`/orgs/${org.currentId}/export`, { format: 'json' }, 'vigil-export.json').catch(ui.error);
 const exportCsv = (table) => downloadFile(`/orgs/${org.currentId}/export`, { format: 'csv', table }, `vigil-${table}.csv`).catch(ui.error);
 </script>

@@ -4,6 +4,8 @@ const config = require('../config');
 const { entities } = require('./entities');
 const { Init1732500000000 } = require('./migrations/1732500000000-init');
 const { WebsiteEnrichment1764100000000 } = require('./migrations/1764100000000-website-enrichment');
+const { FixEnforce2faColumn1764100000001 } = require('./migrations/1764100000001-fix-enforce2fa-column');
+const { DropRemovedFeatures1764100000002 } = require('./migrations/1764100000002-drop-removed-features');
 
 // ids stay below 2^53, so bigint and numeric columns are returned as JS numbers
 pg.types.setTypeParser(20, (v) => Number(v));
@@ -26,7 +28,7 @@ function buildDataSource() {
     type: 'postgres',
     url: resolveUrl(),
     entities,
-    migrations: [Init1732500000000, WebsiteEnrichment1764100000000],
+    migrations: [Init1732500000000, WebsiteEnrichment1764100000000, FixEnforce2faColumn1764100000001, DropRemovedFeatures1764100000002],
     namingStrategy: new SnakeNamingStrategy(),
     synchronize: false,
     migrationsRun: false,

@@ -14,7 +14,6 @@ const TABLES = {
   policies: 'SELECT public_id AS id, name, steps, quiet_hours, repeat_minutes, repeat_max FROM alert_policies WHERE org_id = $1 ORDER BY id',
   maintenance: 'SELECT public_id AS id, name, scope_type, starts_at, ends_at, cron, duration_min, timezone FROM maintenance_windows WHERE org_id = $1 ORDER BY id',
   status_pages: 'SELECT public_id AS id, slug, name, description, custom_domain, theme, published FROM status_pages WHERE org_id = $1 ORDER BY id',
-  mail_accounts: 'SELECT public_id AS id, provider, email, status, last_sync_at FROM mail_accounts WHERE org_id = $1 ORDER BY id',
   audit_logs: 'SELECT created_at, action, entity_type, entity_id, ip, meta FROM audit_logs WHERE org_id = $1 ORDER BY id DESC LIMIT 50000',
 };
 

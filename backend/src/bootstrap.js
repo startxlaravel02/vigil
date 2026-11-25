@@ -27,12 +27,11 @@ async function createApi(AppModule) {
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cookieParser());
   const keepRaw = (req, _res, buf) => { req.rawBody = buf; };
-  app.use('/api/v1/mail/attachments', express.raw({ type: '*/*', limit: '26mb' }));
   app.use(express.json({ limit: '1mb', verify: keepRaw, type: ['application/json', 'application/*+json'] }));
   app.use(express.text({ limit: '1mb', type: ['text/plain'] }));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   app.use(cors((req, cb) => {
-    const open = /^\/api\/v1\/(ingest|public)\//.test(req.path);
+    const open = /^\/api\/v1\/public\//.test(req.path);
     const allowed = !req.headers.origin || config.corsOrigins.includes(req.headers.origin);
     cb(null, {
       origin: open ? '*' : allowed,

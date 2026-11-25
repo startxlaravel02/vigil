@@ -10,7 +10,7 @@ const text = z.string().default('');
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(4000),
-  RUN_ROLES: z.string().default('api,scheduler,worker,notifier,mail'),
+  RUN_ROLES: z.string().default('api,scheduler,worker,notifier'),
   LOG_LEVEL: z.string().default('info'),
   DATABASE_URL: text,
   EMBEDDED_PG_PORT: z.coerce.number().default(54329),
@@ -67,7 +67,7 @@ const keys = Object.fromEntries(
 );
 if (!keys[env.ENCRYPTION_ACTIVE_KEY]) throw new Error('ENCRYPTION_ACTIVE_KEY not found in ENCRYPTION_KEYS');
 
-const ROLES = ['api', 'scheduler', 'worker', 'notifier', 'mail'];
+const ROLES = ['api', 'scheduler', 'worker', 'notifier'];
 const roles = env.RUN_ROLES.split(',').map((r) => r.trim()).filter(Boolean);
 for (const r of roles) if (!ROLES.includes(r)) throw new Error(`Unknown role in RUN_ROLES: ${r}`);
 

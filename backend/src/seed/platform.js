@@ -5,7 +5,7 @@ const { MonitorsService } = require('../monitors/monitors.service');
 const config = require('../config');
 
 const SELF = [
-  { name: 'Vigil API', type: 'rest_api', config: { url: `http://localhost:${config.port}/health` }, intervalSec: 60 },
+  { name: 'Vigil API', type: 'website', config: { url: `http://localhost:${config.port}/health` }, intervalSec: 60 },
   { name: 'Vigil web app', type: 'website', config: { url: config.appUrl }, intervalSec: 120 },
 ];
 

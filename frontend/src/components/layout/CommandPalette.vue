@@ -3,13 +3,11 @@ import { ref, computed, watch, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { get } from '@/api/http';
 import { useUiStore } from '@/stores/ui';
-import { useAuthStore } from '@/stores/auth';
 import BaseModal from '../base/BaseModal.vue';
 import BaseIcon from '../base/BaseIcon.vue';
 import { NAV, SETTINGS_TABS } from './nav';
 
 const ui = useUiStore();
-const auth = useAuthStore();
 const router = useRouter();
 const q = ref('');
 const idx = ref(0);
@@ -21,7 +19,6 @@ const pages = computed(() => [
   ...SETTINGS_TABS.map((s) => ({ label: `Settings · ${s.label}`, to: s.to, icon: s.icon, group: 'Go to' })),
   { label: 'Add monitor', to: '/monitors/new', icon: 'plus', group: 'Actions' },
   { label: 'New status page', to: '/status-pages', icon: 'plus', group: 'Actions' },
-  ...(auth.isStaff ? [{ label: 'Admin console', to: '/admin', icon: 'shield', group: 'Go to' }] : []),
 ]);
 
 const results = computed(() => {

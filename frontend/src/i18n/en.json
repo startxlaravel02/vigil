@@ -6,10 +6,8 @@
     "alerts": "Alerts",
     "maintenance": "Maintenance",
     "statusPages": "Status pages",
-    "reports": "Reports",
     "guide": "Guide",
-    "settings": "Settings",
-    "admin": "Admin"
+    "settings": "Settings"
   },
   "common": {
     "save": "Save",

@@ -40,9 +40,18 @@ class ProbesService {
     return r;
   }
 
+  // Private probes are edited by their owning org's admins; the shared built-in location (org_id
+  // NULL) is global, so only staff may set its country.
   async update(auth, publicId, patch) {
-    const r = await this.own(auth, publicId);
-    await this.db.updateRow('locations', { id: r.id }, { name: patch.name, region: patch.region });
+    const r = await this.db.one('SELECT * FROM locations WHERE public_id = $1', [publicId]);
+    if (!r) throw notFound('Probe');
+    if (r.org_id) {
+      if (r.org_id !== auth.orgId) throw notFound('Probe');
+      await this.db.updateRow('locations', { id: r.id }, { name: patch.name, region: patch.region });
+    } else {
+      if (!auth.isStaff) throw forbidden('Staff access required');
+      await this.db.updateRow('locations', { id: r.id }, { region: patch.region });
+    }
     await this.audit.log(auth, 'probe.update', 'probe', publicId, patch);
     return dto(await this.db.one('SELECT * FROM locations WHERE id = $1', [r.id]));
   }

@@ -4,7 +4,6 @@ const { limitExceeded } = require('../common/errors');
 
 const COUNTS = {
   monitors: { sql: 'SELECT count(*)::int AS n FROM monitors WHERE org_id = $1 AND is_system = false', limit: 'max_monitors', label: 'monitors' },
-  mailboxes: { sql: 'SELECT count(*)::int AS n FROM mail_accounts WHERE org_id = $1', limit: 'max_mailboxes', label: 'mailboxes' },
   statusPages: { sql: 'SELECT count(*)::int AS n FROM status_pages WHERE org_id = $1', limit: 'max_status_pages', label: 'status pages' },
   members: {
     sql: `SELECT ((SELECT count(*) FROM memberships WHERE org_id = $1) +
@@ -58,22 +57,6 @@ class LimitsService {
     const plan = await this.planFor(orgId);
     if (type === 'in_app' || plan.channel_types.includes('*') || plan.channel_types.includes(type)) return;
     throw limitExceeded(`The ${plan.name} plan supports these channels: ${plan.channel_types.join(', ')}. Upgrade to use ${type}.`);
-  }
-
-  async assertMailSends(orgId) {
-    const plan = await this.planFor(orgId);
-    const row = await this.db.one(
-      'SELECT mail_sent_today FROM usage_counters WHERE org_id = $1 AND mail_sent_day = CURRENT_DATE', [orgId]);
-    if (row && row.mail_sent_today >= plan.max_sends_per_day) throw limitExceeded(`Daily send limit of ${plan.max_sends_per_day} messages reached.`);
-  }
-
-  countMailSend(orgId) {
-    return this.db.query(
-      `INSERT INTO usage_counters (org_id, period, mail_sent, mail_sent_day, mail_sent_today)
-       VALUES ($1, date_trunc('month', now())::date, 1, CURRENT_DATE, 1)
-       ON CONFLICT (org_id, period) DO UPDATE SET mail_sent = usage_counters.mail_sent + 1,
-         mail_sent_today = CASE WHEN usage_counters.mail_sent_day = CURRENT_DATE THEN usage_counters.mail_sent_today + 1 ELSE 1 END,
-         mail_sent_day = CURRENT_DATE`, [orgId]);
   }
 
   countCheckRuns(orgId, n) {

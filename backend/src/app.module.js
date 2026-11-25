@@ -15,22 +15,16 @@ const { NotificationsModule } = require('./notifications/notifications.module');
 const { AlarmsModule } = require('./alarms/alarms.module');
 const { ResultsModule } = require('./results/results.module');
 const { MonitorsModule } = require('./monitors/monitors.module');
-const { IngestModule } = require('./ingest/ingest.module');
 const { OverviewModule } = require('./overview/overview.module');
 const { JobsModule } = require('./jobs/jobs.module');
 const { StatusPagesModule } = require('./status-pages/status-pages.module');
-const { WebhooksModule } = require('./webhooks/webhooks.module');
-const { ReportsModule } = require('./reports/reports.module');
 const { ProbesModule } = require('./probes/probes.module');
-const { AdminModule } = require('./admin/admin.module');
-const { MailModule } = require('./mail/mail.module');
 
 const modules = [
   DatabaseModule, PlatformModule, QueueModule, EventsModule, AuditModule, BillingModule,
   OrgsModule, AuthModule, UsersModule, ProjectsModule, ApiKeysModule, HealthModule,
   NotificationsModule, AlarmsModule, ResultsModule, MonitorsModule,
-  IngestModule, OverviewModule, JobsModule, StatusPagesModule,
-  WebhooksModule, ReportsModule, ProbesModule, AdminModule, MailModule,
+  OverviewModule, JobsModule, StatusPagesModule, ProbesModule,
 ];
 
 @Module({ imports: modules })

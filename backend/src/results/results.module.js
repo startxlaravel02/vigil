@@ -4,11 +4,10 @@ const { RunnerService } = require('./runner.service');
 const { PipelineService } = require('./pipeline.service');
 const { CheckWorkerService } = require('./check-worker.service');
 const { SchedulerService } = require('./scheduler.service');
-const { PushSweeperService } = require('./push-sweeper.service');
 
 @Global()
 @Module({
-  providers: [ResultsService, RunnerService, PipelineService, CheckWorkerService, SchedulerService, PushSweeperService],
+  providers: [ResultsService, RunnerService, PipelineService, CheckWorkerService, SchedulerService],
   exports: [ResultsService, RunnerService, PipelineService],
 })
 class ResultsModule {}

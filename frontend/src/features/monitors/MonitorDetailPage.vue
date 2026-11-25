@@ -47,8 +47,6 @@ const tabs = computed(() => [
   ...(m.value?.type === 'website' ? [{ value: 'security', label: 'Security & Domain' }] : []),
   { value: 'config', label: 'Configuration' },
 ]);
-const push = computed(() => !!m.value?.ingestToken);
-const ingestUrl = computed(() => `${location.origin}/api/v1/ingest/${m.value?.type === 'heartbeat' ? 'heartbeat' : 'metrics'}/${m.value?.ingestToken}`);
 
 async function act(action) {
   try {
@@ -77,7 +75,7 @@ async function remove() {
         <div class="row-wrap">
           <DateRangePicker v-model="range" :options="['1h', '6h', '24h', '7d', '30d', '90d']" />
           <template v-if="org.can('monitor.write')">
-            <BaseButton v-if="!push" icon="refresh" @click="act('check')">Check now</BaseButton>
+            <BaseButton icon="refresh" @click="act('check')">Check now</BaseButton>
             <BaseButton :icon="m.paused ? 'play' : 'pause'" @click="act(m.paused ? 'resume' : 'pause')">{{ m.paused ? 'Resume' : 'Pause' }}</BaseButton>
             <BaseButton icon="edit" :to="`/monitors/${id}/edit`">Edit</BaseButton>
             <BaseButton variant="ghost" icon="trash" aria-label="Delete monitor" @click="confirmDelete = true" />
@@ -116,7 +114,6 @@ async function remove() {
       <MonitorSecurity v-else-if="tab === 'security'" :id="id" />
 
       <div v-else class="col" style="gap: 12px">
-        <CodeBlock v-if="push" label="Ingest URL" :code="ingestUrl" />
         <CodeBlock label="Configuration" :code="JSON.stringify({ config: m.config, thresholds: m.thresholds, intervalSec: m.intervalSec, timeoutMs: m.timeoutMs, failureThreshold: m.failureThreshold, recoveryThreshold: m.recoveryThreshold, locations: m.locationNames }, null, 2)" />
       </div>
     </template>

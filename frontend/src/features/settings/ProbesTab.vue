@@ -40,8 +40,7 @@ async function create() {
 
 async function setCountry(l, region) {
   try {
-    if (l.builtin) await patch(`/admin/locations/${l.id}`, { region: region || null });
-    else await patch(`/locations/${l.id}`, { region: region || null });
+    await patch(`/locations/${l.id}`, { region: region || null });
     await catalog.reloadLocations();
   } catch (e) { ui.error(e); }
 }

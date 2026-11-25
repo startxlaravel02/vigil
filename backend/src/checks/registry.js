@@ -1,10 +1,8 @@
+// ssl, domain-expiry and blocklist stay registered (execute()/getCheck() can still run them) but are
+// marked `internal` below so they never show up as a selectable monitor type — results/website-enrichment.js
+// calls their run() directly as side-checks for the website monitor's Security & Domain tab.
 const defs = [
-  require('./website'), require('./rest-api'), require('./rest-transaction'), require('./chatbot'), require('./file-upload'),
-  require('./websocket'), require('./webpage-speed'), require('./ssl'), require('./domain-expiry'), require('./dns'),
-  require('./defacement'), require('./ping'), require('./port'), require('./mysql'), require('./postgres'),
-  require('./mail-server'), require('./mail-delivery'), require('./blocklist'),
-  require('./heartbeat'), require('./node-metrics'), require('./server-metrics'), require('./rum'),
-  require('./mailbox-sync'),
+  require('./website'), require('./ssl'), require('./domain-expiry'), require('./blocklist'),
 ];
 
 const registry = Object.fromEntries(defs.map((d) => [d.type, d]));
