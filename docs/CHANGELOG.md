@@ -49,6 +49,54 @@ methodology, so not an exact match, but the same order of magnitude). Also verif
 threshold set deliberately too low produces a clean "LCP ... is above ..." failure (not a crash or
 timeout), and the SSRF guard still blocks a localhost target.
 
+## 2026-11-28 — Adversarial testing on Webpage Speed found and fixed 3 real issues
+
+Asked to test the newly-restored Webpage Speed monitor the way a normal user could misuse or break
+it, not just the happy path. Found three real problems:
+
+1. **SSRF gap specific to this checker (the serious one)**. The SSRF guard only validated the entry
+   URL's hostname once, before Chrome was even launched — Chrome's own navigation (redirects,
+   meta-refresh, JS `location` changes, every sub-resource fetch during the Lighthouse run) was
+   completely unguarded, unlike the HTTP-based checkers which pin every single request's resolved IP.
+   Reproduced directly: calling the audit script with a private address succeeded with a full
+   Lighthouse score and zero guard applied. A monitor added against a page an attacker controls (or
+   controls content on) could use this to make the monitoring host's browser reach internal network
+   addresses and infer things about them from the check's timing/pass-fail results. Fixed by
+   connecting to the launched Chrome via `puppeteer-core` (already a lighthouse dependency) and
+   intercepting every request on every page/target for the whole session, re-checking each one's
+   resolved hostname against the same private/reserved-IP blocklist every other checker uses
+   (`common/ssrf-guard.js`'s `isBlockedIp`) and aborting anything that doesn't pass — not just the
+   one URL the monitor was configured with. Re-verified the original bypass now gets blocked
+   (`CHROME_INTERSTITIAL_ERROR`, the target never reached) while a normal public site still audits
+   with no behavior change.
+
+2. **A page that fails to load reported a misleading result.** When the main document can't be
+   loaded properly (bad status code, DNS failure, server not responding), Lighthouse's own audits
+   come back with every metric as `undefined` and `score: null` — but it does hand back a clear
+   `errorMessage` explaining why. The checker was discarding that and would have shown something
+   like "Score 0, LCP null ms" instead of the actual reason. Fixed: that case is now detected and the
+   check fails with Lighthouse's own explanation (e.g. the real status code it hit) instead of an
+   unhelpful null-metrics result. (Note: an earlier read of this as "a 404 page scores 100" was
+   re-checked and was a false alarm — the test URL used actually returns a real HTTP 200, a common
+   soft-404 pattern; a page that genuinely errors is handled correctly after this fix.)
+
+3. **Concurrent runs measurably corrupt each other's scores.** 5 concurrent Lighthouse runs against
+   the same healthy, consistently-99-100-scoring site produced scores of 100/82/100/100/90, purely
+   from CPU contention between the headless Chrome instances — nothing about the site changed. A user
+   running this from multiple locations, or whose scheduler tick happens to overlap with other
+   checks, would see noisy scores and could wrongly read that as the monitored site degrading. Fixed
+   with a small in-process semaphore (`WEBPAGE_SPEED_CONCURRENCY`, default 2) specific to this check
+   type — extra runs simply queue instead of competing for CPU. Re-verified: the same 5-concurrent
+   test now scores a clean 100 across the board, at the cost of the batch taking longer overall
+   (a deliberate trade-off — a trustworthy score matters more than a fast one for a monitoring tool).
+
+One thing checked and ruled out as a non-issue: whether the monitor form's visible "Timeout (ms)"
+field misleads users since the actual Lighthouse run always takes at least 120 seconds regardless of
+what's configured. Confirmed this already works correctly — `MonitorFormPage.vue` copies a selected
+type's own `defaults` (including `timeoutMs: 120000`) onto the form the moment the type is chosen,
+so a user adding this monitor type already sees the right expectation pre-filled, not the generic
+10-second default.
+
 ## 2026-11-27 — Dynamic auth for Website & File upload monitors
 
 The `auth` field on these two monitor types now supports two new modes besides the existing
