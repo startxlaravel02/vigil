@@ -3,7 +3,7 @@
 // reused until it expires or a request comes back 401.
 const { JSONPath } = require('jsonpath-plus');
 const { request } = require('./http-client');
-const { parseJson } = require('./assertions');
+const { parseJson, bodySnippet } = require('./assertions');
 const { applyAuth } = require('./schemas');
 
 const DYNAMIC = new Set(['login', 'oauth2_refresh']);
@@ -12,18 +12,6 @@ function extract(json, path) {
   if (json === undefined || json === null) return undefined;
   const v = JSONPath({ path, json, wrap: true })[0];
   return v === undefined || v === null ? undefined : v;
-}
-
-// Surfaces *why* a login/refresh failed instead of just the status code — most APIs (Laravel's
-// validation errors especially) put the actual reason in the body, which otherwise gets thrown away.
-function bodySnippet(body) {
-  const json = parseJson(body);
-  if (json && typeof json === 'object') {
-    if (json.errors) return `: ${JSON.stringify(json.errors)}`;
-    if (json.message) return `: ${json.message}`;
-  }
-  const text = body?.toString('utf8').trim();
-  return text ? `: ${text.slice(0, 300)}` : '';
 }
 
 function inject(auth, token, headersOut) {

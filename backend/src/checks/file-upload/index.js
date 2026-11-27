@@ -2,7 +2,7 @@ const { JSONPath } = require('jsonpath-plus');
 const { z, httpUrl, headers, authSchema, authSecrets, interpolate, lowerKeys } = require('../common/schemas');
 const { resolveAuth, reauth } = require('../common/auth-flow');
 const { request } = require('../common/http-client');
-const { parseJson } = require('../common/assertions');
+const { parseJson, bodySnippet } = require('../common/assertions');
 const { pass, fail, failFromError, round } = require('../common/result');
 
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -41,7 +41,7 @@ async function run(config, ctx) {
     let up = await request({ ...common, url, method: 'POST', headers: hdrs, body: mp.body });
     if (up.status === 401 && (await reauth(config.auth, ctx, hdrs))) up = await request({ ...common, url, method: 'POST', headers: hdrs, body: mp.body });
     metrics.uploadMs = up.timings.total;
-    if (up.status < 200 || up.status >= 300) return fail(`Upload rejected with status ${up.status}`, { statusCode: up.status, metrics, reason: 'status', responseMs: metrics.uploadMs });
+    if (up.status < 200 || up.status >= 300) return fail(`Upload rejected with status ${up.status}${bodySnippet(up.body)}`, { statusCode: up.status, metrics, reason: 'status', responseMs: metrics.uploadMs });
     const json = parseJson(up.body);
     const returned = json === undefined ? undefined : JSONPath({ path: config.responseUrlPath, json, wrap: true })[0];
     if (typeof returned !== 'string' || !returned) return fail(`Upload response has no URL at ${config.responseUrlPath}`, { statusCode: up.status, metrics, reason: 'assertion', responseMs: metrics.uploadMs });

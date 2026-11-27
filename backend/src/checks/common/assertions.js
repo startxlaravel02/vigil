@@ -16,6 +16,18 @@ function parseJson(buffer) {
   try { return JSON.parse(buffer.toString('utf8')); } catch { return undefined; }
 }
 
+// Surfaces *why* a request was rejected instead of just the status code — most APIs (Laravel's
+// validation errors especially) put the actual reason in the body, which otherwise gets thrown away.
+function bodySnippet(body) {
+  const json = parseJson(body);
+  if (json && typeof json === 'object') {
+    if (json.errors) return `: ${JSON.stringify(json.errors)}`;
+    if (json.message) return `: ${json.message}`;
+  }
+  const text = body?.toString('utf8').trim();
+  return text ? `: ${text.slice(0, 300)}` : '';
+}
+
 function pick(a, res) {
   const text = res.body.toString('utf8');
   switch (a.source) {
@@ -90,4 +102,4 @@ function matchesStatus(status, patterns = ['200-399']) {
   });
 }
 
-module.exports = { assertionSchema, evaluate, failedSummary, matchesStatus, parseJson, OPERATORS };
+module.exports = { assertionSchema, evaluate, failedSummary, matchesStatus, parseJson, bodySnippet, OPERATORS };
