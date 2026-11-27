@@ -106,12 +106,12 @@ const option = computed(() => {
           name: m.location, point: m,
           value: [m.geo.lon, m.geo.lat, props.mode === 'response' ? (m.avgMs || 0) : props.mode === 'availability' ? (m.pct || 0) : (m.up ? 1 : 0.0001)],
           // Per-item itemStyle always wins over the visualMap's own color mapping, unlike a series-level callback.
-          itemStyle: { color: styleOf(m).fill, borderColor: styleOf(m).border, borderWidth: 2 },
+          itemStyle: { color: styleOf(m).fill, borderColor: styleOf(m).border, borderWidth: 1 },
         })),
       },
       {
         name: 'No data yet', type: 'scatter', coordinateSystem: 'geo', symbolSize: 9,
-        itemStyle: { color: MUTED.fill, borderColor: MUTED.border, borderWidth: 2 },
+        itemStyle: { color: MUTED.fill, borderColor: MUTED.border, borderWidth: 1 },
         data: pending.value.map((m) => ({ name: m.location, point: m, value: [m.geo.lon, m.geo.lat, 0] })),
       },
     ],
@@ -156,7 +156,7 @@ const colLabel = computed(() => (props.mode === 'response' ? 'Response time' : p
 .loc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; overflow: auto; flex: 1; min-height: 0; }
 .loc-list li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .loc-list li:last-child { border: 0; }
-.dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid; flex: none; }
+.dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid; flex: none; }
 .zoom-ctrl { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; }
 .zoom-ctrl button { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-size: 15px; line-height: 1; cursor: pointer; }
 .zoom-ctrl button:hover { background: var(--surface-2); }
