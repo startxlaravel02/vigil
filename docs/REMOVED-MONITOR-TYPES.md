@@ -15,6 +15,12 @@ without an upload endpoint to test against today. It's back as a normal selectab
 Site24x7's feature set one type at a time — see `docs/CHANGELOG.md` for what it does and does not
 cover compared to Site24x7's own Webpage Speed monitor.
 
+`mail_delivery` was removed in this pass but **restored** (2026-11-28) — same reason as
+`webpage_speed`, found while comparing against Site24x7's Mail Delivery monitor. Unlike the other
+mail-product types (`mail_server`, `mailbox_sync`), this one isn't part of the removed IMAP
+mailbox-client feature — it's a standalone delivery check (send via SMTP, confirm arrival via
+IMAP/POP3) with no dependency on anything else that was removed.
+
 `ssl`, `domain_expiry` and `blocklist` were **not** removed — they're no longer separately
 selectable monitor types, but their check logic stays in the codebase (`backend/src/checks/{ssl,domain-expiry,blocklist}/`)
 and runs automatically as side-checks on every Website monitor, surfaced on its "Security & Domain" tab.
@@ -32,7 +38,6 @@ and runs automatically as side-checks on every Website monitor, surfaced on its 
 | `mysql` | Logs in to MySQL/MariaDB and runs a health query, checking query time and connection pool usage. |
 | `postgres` | Logs in to PostgreSQL, checking connection, query time and replication lag. |
 | `mail_server` | Connects to a mail server (SMTP/IMAP/POP3) and optionally logs in. |
-| `mail_delivery` | Sends a real test email end-to-end and confirms it arrives in a receiving mailbox. |
 | `mailbox_sync` | Monitored the health of an IMAP mailbox sync (part of the removed mailbox/mail-client feature). |
 | `heartbeat` | Push monitor for cron jobs/backups — the job calls Vigil's ingest URL; Vigil alerts when the call stops arriving. |
 | `node_metrics` | Received pushed metrics from a Node.js app (event loop lag, heap, request/error rate). |

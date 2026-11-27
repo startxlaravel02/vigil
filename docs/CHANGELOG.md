@@ -4,6 +4,27 @@ Running log of what's actually been built, in plain terms, newest first. For the
 types removed/restored in the focus-narrowing pass, see `docs/REMOVED-MONITOR-TYPES.md`. For durable
 architectural reasoning, see `docs/DECISIONS.md`.
 
+## 2026-11-28 — Mail Delivery monitor restored
+
+Reached Site24x7's "Mail Delivery" monitor while going through their feature set. Unlike
+`mail_server` (just a connection/login check), this sends a real test email through an SMTP server
+and confirms it actually shows up in a receiving mailbox over IMAP or POP3 — a true end-to-end
+delivery test. Restored verbatim from git history (commit `351531e`,
+`backend/src/checks/mail-delivery/index.js`) — the code didn't depend on anything else that was
+removed (`nodemailer`, `imapflow` and the shared `LineClient` POP3 helper were all still present
+and unchanged), so this was a clean re-registration, not a rebuild.
+
+Give it an SMTP account to send through, a receiving mailbox (IMAP or POP3) to confirm delivery in,
+and a recipient address — each check sends a uniquely-subjected test email, polls the receiving
+mailbox until it shows up or the timeout passes, then deletes it. SSRF-guarded on both the SMTP and
+receiving hosts, same as every other checker.
+
+Verified: config validation rejects missing required fields with clear messages, the SSRF guard
+blocks a loopback SMTP/IMAP target, and an unreachable host fails cleanly ("Sending failed: DNS
+lookup failed...") rather than crashing. A full send-then-receive round trip needs a real SMTP
+account and mailbox to test against, which wasn't available in this environment — the send and
+receive code paths are unmodified from the original, proven implementation.
+
 ## 2026-11-28 — Webpage Summary / Domain Summary tab for Webpage Speed monitors
 
 Added a new "Webpage Summary" tab to the `webpage_speed` monitor's detail page, matching the

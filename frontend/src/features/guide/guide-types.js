@@ -15,4 +15,27 @@ export const TYPE_GUIDE = {
     fields: [['url', 'Page to test.', 'https://example.com'], ['device', 'desktop or mobile.', 'mobile'], ['runEvery', 'hour or day. Lighthouse is heavy, so day is usually enough.', 'day'], ['minScore', 'Fail when the performance score drops below this (0 to 100).', '70'], ['maxLcpMs', 'Fail when Largest Contentful Paint is slower than this.', '2500']],
     tips: ['Lighthouse launches a real headless Chrome, so this check is much slower and heavier than a normal Website check — keep the interval at an hour or more.', 'Score, LCP, CLS, Total Blocking Time, First Contentful Paint and Speed Index are all tracked over time as separate charts.'],
   },
+  mail_delivery: {
+    what: 'Sends a real test email through your SMTP server and confirms it actually arrives in a receiving mailbox — a true end-to-end delivery test, not just a connection check.',
+    fields: [
+      ['smtp.host', 'SMTP server to send through.', 'smtp.example.com'],
+      ['smtp.port', 'SMTP port.', '587'],
+      ['smtp.secure', 'Use TLS from the start of the connection (not STARTTLS).', 'off for port 587, on for port 465'],
+      ['smtp.user', 'SMTP login username.', 'alerts@example.com'],
+      ['smtp.pass', 'SMTP login password.', ''],
+      ['smtp.from', 'Optional From address if different from the login username.', 'alerts@example.com'],
+      ['receive.host', 'IMAP or POP3 server to check the test email arrived.', 'imap.example.com'],
+      ['receive.port', 'IMAP/POP3 port.', '993 for IMAP over TLS, 995 for POP3 over TLS'],
+      ['receive.protocol', 'imap or pop3.', 'imap'],
+      ['receive.folder', 'Mailbox folder to search (IMAP only).', 'INBOX'],
+      ['receive.user', 'Receiving mailbox login username.', 'alerts@example.com'],
+      ['receive.pass', 'Receiving mailbox login password.', ''],
+      ['testRecipient', 'Where the test email is sent — usually the same mailbox receive.* logs into.', 'alerts@example.com'],
+    ],
+    tips: [
+      'The SMTP account sends the mail; the receive account (often the same mailbox) is where Vigil looks for it arriving. They can be the same account or different ones.',
+      'Each check sends a real email with a unique subject, then polls the receiving mailbox until it shows up or the timeout is reached — it deletes the test message once found.',
+      'Keep the interval reasonable (15+ minutes) — this sends a real email and does two real network round-trips every check.',
+    ],
+  },
 };
