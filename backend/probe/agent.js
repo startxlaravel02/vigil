@@ -9,6 +9,7 @@ const URL_BASE = (process.env.VIGIL_URL || 'http://localhost:4000').replace(/\/$
 const TOKEN = process.env.VIGIL_PROBE_TOKEN;
 const CONCURRENCY = Number(process.env.PROBE_CONCURRENCY || 5);
 const VERSION = '1.0.0';
+const authCaches = new Map();
 
 if (!TOKEN) {
   console.error('VIGIL_PROBE_TOKEN is required');
@@ -25,7 +26,10 @@ async function api(route, body) {
 
 async function runJob(job) {
   const def = getCheck(job.type);
-  const result = await execute(def, job.config, { timeoutMs: job.timeoutMs, allowPrivate: job.allowPrivate, monitorId: null, previousMetrics: null, baseline: { get: async () => null, set: async () => {} } });
+  const result = await execute(def, job.config, {
+    timeoutMs: job.timeoutMs, allowPrivate: job.allowPrivate, monitorId: null, previousMetrics: null, baseline: { get: async () => null, set: async () => {} },
+    authCache: { get: () => authCaches.get(job.monitorId), set: (v) => authCaches.set(job.monitorId, v) },
+  });
   await api('results', { jobId: job.jobId, monitorId: job.monitorId, confirm: job.confirm, result });
 }
 

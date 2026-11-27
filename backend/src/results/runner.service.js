@@ -7,6 +7,7 @@ const { mergeSecrets } = require('../monitors/monitor-secrets');
 const config = require('../config');
 
 const prevMetrics = new Map();
+const authCaches = new Map();
 
 @Injectable()
 @Dependencies(DatabaseService)
@@ -34,6 +35,7 @@ class RunnerService {
     const result = await execute(def, mergeSecrets(monitor.config, monitor.secrets_enc), {
       timeoutMs: monitor.timeout_ms, allowPrivate: location.kind === 'probe' ? location.allow_private : config.allowPrivateTargets,
       monitorId: monitor.id, previousMetrics: prevMetrics.get(monitor.id), baseline: this.baselineFor(monitor.id),
+      authCache: { get: () => authCaches.get(monitor.id), set: (v) => authCaches.set(monitor.id, v) },
     });
     if (prevMetrics.size > 5000) prevMetrics.clear();
     prevMetrics.set(monitor.id, result.metrics);
@@ -43,7 +45,10 @@ class RunnerService {
   // "Test now": runs the unsaved config once and never touches stored state
   test(type, rawConfig, { timeoutMs = 15000, allowPrivate = config.allowPrivateTargets } = {}) {
     const def = getCheck(type);
-    return execute(def, rawConfig, { timeoutMs, allowPrivate, monitorId: null, previousMetrics: null, baseline: { get: async () => null, set: async () => {} } });
+    return execute(def, rawConfig, {
+      timeoutMs, allowPrivate, monitorId: null, previousMetrics: null, baseline: { get: async () => null, set: async () => {} },
+      authCache: { get: () => null, set: () => {} },
+    });
   }
 }
 

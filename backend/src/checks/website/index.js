@@ -1,4 +1,5 @@
-const { z, httpUrl, headers, statusPatterns, authSchema, authSecrets, applyAuth, lowerKeys } = require('../common/schemas');
+const { z, httpUrl, headers, statusPatterns, authSchema, authSecrets, lowerKeys } = require('../common/schemas');
+const { resolveAuth, reauth } = require('../common/auth-flow');
 const { request } = require('../common/http-client');
 const { matchesStatus } = require('../common/assertions');
 const { pass, fail, failFromError } = require('../common/result');
@@ -18,11 +19,13 @@ const schema = z.object({
 async function run(config, ctx) {
   try {
     const hdrs = lowerKeys(config.headers);
-    const url = applyAuth(config.auth, hdrs, config.url);
-    const res = await request({
+    const url = await resolveAuth(config.auth, ctx, hdrs, config.url);
+    const opts = {
       url, method: config.method, headers: hdrs, followRedirects: config.followRedirects, timeoutMs: ctx.timeoutMs,
       allowPrivate: ctx.allowPrivate, rejectUnauthorized: !config.ignoreTlsErrors,
-    });
+    };
+    let res = await request(opts);
+    if (res.status === 401 && (await reauth(config.auth, ctx, hdrs))) res = await request(opts);
     const t = res.timings;
     const base = {
       statusCode: res.status, responseMs: t.total,

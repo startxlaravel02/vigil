@@ -13,6 +13,34 @@ const authSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('basic'), username: z.string().max(200), password: z.string().max(500) }),
   z.object({ type: z.literal('bearer'), token: z.string().max(4000) }),
   z.object({ type: z.literal('apikey'), headerName: z.string().max(100).default('X-API-Key'), value: z.string().max(2000), in: z.enum(['header', 'query']).default('header') }),
+  // Logs in once (username/password), reuses the token/cookie it gets back until a check gets a 401
+  z.object({
+    type: z.literal('login'),
+    loginUrl: httpUrl,
+    method: z.enum(['POST', 'GET']).default('POST'),
+    usernameField: z.string().max(60).default('username'),
+    passwordField: z.string().max(60).default('password'),
+    username: z.string().max(200),
+    password: z.string().max(500),
+    extraFields: z.record(z.string().max(500)).default({}),
+    tokenPath: z.string().max(300).default('$.token'),
+    injectAs: z.enum(['bearer_header', 'custom_header', 'cookie']).default('bearer_header'),
+    headerName: z.string().max(100).default('Authorization'),
+  }),
+  // OAuth2-style refresh token: trades a long-lived refresh token for a short-lived access token,
+  // and only asks again once that access token's expiry has passed
+  z.object({
+    type: z.literal('oauth2_refresh'),
+    tokenUrl: httpUrl,
+    refreshToken: z.string().max(4000),
+    clientId: z.string().max(300).optional(),
+    clientSecret: z.string().max(500).optional(),
+    accessTokenPath: z.string().max(300).default('$.access_token'),
+    refreshTokenPath: z.string().max(300).default('$.refresh_token'),
+    expiresInPath: z.string().max(300).default('$.expires_in'),
+    injectAs: z.enum(['bearer_header', 'custom_header']).default('bearer_header'),
+    headerName: z.string().max(100).default('Authorization'),
+  }),
 ]).default({ type: 'none' });
 
 const httpRequestFields = {
@@ -25,7 +53,7 @@ const httpRequestFields = {
 };
 
 // Secret field paths per auth shape; a path that does not exist in a config is simply ignored
-const authSecrets = (prefix = 'auth') => [`${prefix}.password`, `${prefix}.token`, `${prefix}.value`];
+const authSecrets = (prefix = 'auth') => [`${prefix}.password`, `${prefix}.token`, `${prefix}.value`, `${prefix}.refreshToken`, `${prefix}.clientSecret`];
 
 function applyAuth(auth, headersOut, url) {
   if (!auth || auth.type === 'none') return url;
