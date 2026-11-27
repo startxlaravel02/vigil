@@ -100,9 +100,8 @@ const option = computed(() => {
     series: [
       {
         name: props.mode === 'response' ? 'Response Time' : props.mode === 'availability' ? 'Availability' : 'Current Status',
-        type: 'effectScatter', coordinateSystem: 'geo',
+        type: 'scatter', coordinateSystem: 'geo',
         symbolSize: (val) => sizeOf(val[2]),
-        rippleEffect: { scale: 1.8, period: 3 }, showEffectOn: 'render',
         data: withData.value.map((m) => ({
           name: m.location, point: m,
           value: [m.geo.lon, m.geo.lat, props.mode === 'response' ? (m.avgMs || 0) : props.mode === 'availability' ? (m.pct || 0) : (m.up ? 1 : 0.0001)],
