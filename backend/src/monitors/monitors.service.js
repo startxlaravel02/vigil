@@ -20,7 +20,7 @@ const SORT = {
   name: 'm.name', createdAt: 'm.created_at', type: 'm.type', interval: 'm.interval_sec', project: 'p.name',
   status: 's.state', lastChecked: 's.last_checked_at',
 };
-const RESULT_TABLES = ['check_results', 'metric_samples', 'rollups_hourly', 'rollups_daily', 'rum_minutes'];
+const RESULT_TABLES = ['check_results', 'metric_samples', 'rollups_hourly', 'rollups_daily'];
 
 @Injectable()
 @Dependencies(DatabaseService, AuditService, EventsService, LimitsService)

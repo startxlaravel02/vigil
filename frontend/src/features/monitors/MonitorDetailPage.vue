@@ -12,6 +12,7 @@ import StatusBadge from '@/components/base/StatusBadge.vue';
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue';
 import CodeBlock from '@/components/base/CodeBlock.vue';
 import DateRangePicker from '@/components/base/DateRangePicker.vue';
+import BaseSelect from '@/components/base/BaseSelect.vue';
 import KpiCard from '@/components/charts/KpiCard.vue';
 import ChartCard from '@/components/charts/ChartCard.vue';
 import UptimeStrip from '@/components/charts/UptimeStrip.vue';
@@ -20,7 +21,12 @@ import MonitorChecks from './MonitorChecks.vue';
 import MonitorSecurity from './MonitorSecurity.vue';
 import GeoMap from '@/components/charts/GeoMap.vue';
 import { rangeParams } from './rangeUtil';
-import { percent, ms, interval, ago, duration, dateTime, titleCase } from '@/utils/format';
+import { percent, interval, ago, duration, dateTime, titleCase } from '@/utils/format';
+
+// Always raw milliseconds here so KPI cards read the same way across every monitor —
+// the shared `ms()` helper switches to seconds above 1000ms, which looked inconsistent
+// when one monitor averages 670ms and another averages 4.6s.
+const ms = (n) => (n == null ? '–' : `${Math.round(n)} ms`);
 
 const route = useRoute();
 const router = useRouter();
@@ -31,6 +37,12 @@ const id = computed(() => route.params.id);
 const range = ref('24h');
 const tab = ref('overview');
 const confirmDelete = ref(false);
+const locMode = ref('response');
+const LOC_MODES = [
+  { value: 'response', label: 'Response Time' },
+  { value: 'status', label: 'Current Status' },
+  { value: 'availability', label: 'Availability' },
+];
 
 const mon = useAsync(() => get(`/monitors/${id.value}`), { watch: [id], events: ['monitor.state'] });
 const stats = useAsync(() => get(`/monitors/${id.value}/stats`, rangeParams(range.value)), { watch: [range, id], events: ['monitor.state'] });
@@ -96,7 +108,8 @@ async function remove() {
       <template v-if="tab === 'overview'">
         <MonitorCharts :id="id" :range="range" :type="m.type" />
         <ChartCard title="By location" sub="Where checks ran from, and how fast" :empty="!stats.data.value?.locations.length" :min-height="500" class="loc-card">
-          <GeoMap :points="stats.data.value.locations" />
+          <template #actions><span class="row" style="gap: 8px"><span class="muted small">View by</span><BaseSelect v-model="locMode" size="sm" :options="LOC_MODES" /></span></template>
+          <GeoMap :points="stats.data.value.locations" :mode="locMode" />
         </ChartCard>
         <div class="g2">
           <ChartCard title="90-day uptime" :min-height="120"><UptimeStrip :days="strip" :count="90" :height="28" /></ChartCard>

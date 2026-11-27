@@ -30,12 +30,9 @@ const sections = computed(() => [
     ],
   },
   {
-    key: 'blocklist', title: 'Site block & spam (DNS blocklists)', aspect: enrichment.value.blocklist,
-    rows: (a) => [
-      ['Resolved IP', a.details?.ip || '—'],
-      ['Zones checked', a.metrics?.zonesChecked ?? '—'],
-      ['Listed on', a.details?.results?.filter((r) => r.listed).map((r) => r.zone).join(', ') || 'None'],
-    ],
+    key: 'blocklist', title: 'IP Reputation (Spam / malware blocklists)', aspect: enrichment.value.blocklist,
+    rows: (a) => [['Resolved IP', a.details?.ip || '—']],
+    zones: (a) => a.details?.results || [],
   },
   {
     key: 'safeBrowsing', title: 'Malware & Phishing (Google Safe Browsing)', aspect: enrichment.value.safeBrowsing, notConfigured: !enrichment.value.safeBrowsing,
@@ -59,6 +56,12 @@ const sections = computed(() => [
           <dl v-if="s.rows" class="grid">
             <template v-for="[k, v] in s.rows(s.aspect)" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template>
           </dl>
+          <ul v-if="s.zones" class="zones">
+            <li v-for="z in s.zones(s.aspect)" :key="z.zone">
+              <StatusBadge :status="z.listed ? 'down' : 'up'" :label="z.listed ? 'Listed' : 'Clear'" size="sm" />
+              <span class="mono small">{{ z.zone }}</span>
+            </li>
+          </ul>
           <p class="muted small">Last checked {{ ago(s.aspect.checkedAt) }}</p>
         </template>
         <p v-else-if="s.notConfigured" class="muted small">
@@ -77,4 +80,6 @@ const sections = computed(() => [
 .grid { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0 0 8px; font-size: 12.5px; }
 .grid dt { color: var(--muted); }
 .grid dd { margin: 0; }
+.zones { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 4px 10px; }
+.zones li { display: flex; align-items: center; gap: 8px; }
 </style>

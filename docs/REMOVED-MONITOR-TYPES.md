@@ -1,10 +1,15 @@
 # Removed monitor types
 
-Vigil's focus narrowed to the **Website monitor** (2026-11). These 19 monitor types were removed
+Vigil's focus narrowed to the **Website monitor** (2026-11). These monitor types were removed
 from the product — code deleted, not just hidden — to stop spreading effort across many half-built
 checks and instead make the one that matters excellent. Each can be rebuilt later from this note
 and git history (full pre-removal source is preserved on the `main` branch at commit `351531e` of
 https://github.com/startxlaravel02/vigil).
+
+`file_upload` was removed in this pass but **restored** shortly after (2026-11-27) — it's genuinely
+useful for a different reason than the other types here (it's the only one needing multipart/binary
+upload, not just a GET/POST with a text body), and the user wanted it kept for future use even
+without an upload endpoint to test against today. It's back as a normal selectable monitor type.
 
 `ssl`, `domain_expiry` and `blocklist` were **not** removed — they're no longer separately
 selectable monitor types, but their check logic stays in the codebase (`backend/src/checks/{ssl,domain-expiry,blocklist}/`)
@@ -15,7 +20,6 @@ and runs automatically as side-checks on every Website monitor, surfaced on its 
 | `rest_api` | Calls an API endpoint and checks the status code and the content of the response (JSONPath/header/status assertions). |
 | `rest_transaction` | Runs several API calls in sequence (e.g. log in, then call an endpoint), checking every step and chaining values between them. |
 | `chatbot` | Sends a test message to a chatbot (REST or WebSocket) and checks that it answers sensibly. |
-| `file_upload` | Uploads a small test file to an upload endpoint and checks it's stored and reachable. |
 | `websocket` | Opens a WebSocket connection, optionally sends a message, and checks the reply. |
 | `webpage_speed` | Runs a Lighthouse test on a page and tracks performance score and Core Web Vitals over time. |
 | `dns` | Checks that DNS records resolve, and optionally that they match expected values. |
