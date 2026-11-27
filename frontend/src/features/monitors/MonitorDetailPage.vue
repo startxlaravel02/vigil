@@ -97,7 +97,14 @@ async function remove() {
         </div>
       </div>
 
-      <div class="kpis">
+      <div v-if="m.type === 'webpage_speed'" class="kpis">
+        <KpiCard label="Availability" hint="Share of checks that succeeded in this period" :value="percent(stats.data.value?.uptime, 3)" :tone="stats.data.value?.uptime < 99 ? 'degraded' : undefined" :sub="`${stats.data.value?.checks ?? 0} checks`" :loading="stats.loading.value && !stats.data.value" />
+        <KpiCard label="Page Load Time" hint="Mean response time across all checks in this period" :value="ms(stats.data.value?.avgMs)" :loading="stats.loading.value && !stats.data.value" />
+        <KpiCard label="Downtimes" :value="stats.data.value?.failures" :tone="stats.data.value?.failures ? 'down' : 'up'" :loading="stats.loading.value && !stats.data.value" />
+        <KpiCard label="SLA Achieved" value="- NA -" hint="SLA tracking isn't set up for this monitor" />
+        <KpiCard label="CDN Response Time" value="- NA -" hint="CDN-specific timing isn't measured for this monitor" />
+      </div>
+      <div v-else class="kpis">
         <KpiCard label="Availability" hint="Share of checks that succeeded in this period" :value="percent(stats.data.value?.uptime, 3)" :tone="stats.data.value?.uptime < 99 ? 'degraded' : undefined" :sub="`${stats.data.value?.checks ?? 0} checks`" :loading="stats.loading.value && !stats.data.value" />
         <KpiCard label="Average" hint="Mean response time across all checks in this period" :value="ms(stats.data.value?.avgMs)" :loading="stats.loading.value && !stats.data.value" />
         <KpiCard label="p95" hint="95% of checks were this fast or faster. One freak slow check can't skew this the way it skews the average." :value="ms(stats.data.value?.p95Ms)" :loading="stats.loading.value && !stats.data.value" />
