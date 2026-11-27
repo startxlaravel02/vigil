@@ -11,6 +11,10 @@ useful for a different reason than the other types here (it's the only one needi
 upload, not just a GET/POST with a text body), and the user wanted it kept for future use even
 without an upload endpoint to test against today. It's back as a normal selectable monitor type.
 
+`webpage_speed` was removed in this pass but **restored** (2026-11-28) while working through
+Site24x7's feature set one type at a time — see `docs/CHANGELOG.md` for what it does and does not
+cover compared to Site24x7's own Webpage Speed monitor.
+
 `ssl`, `domain_expiry` and `blocklist` were **not** removed — they're no longer separately
 selectable monitor types, but their check logic stays in the codebase (`backend/src/checks/{ssl,domain-expiry,blocklist}/`)
 and runs automatically as side-checks on every Website monitor, surfaced on its "Security & Domain" tab.
@@ -21,7 +25,6 @@ and runs automatically as side-checks on every Website monitor, surfaced on its 
 | `rest_transaction` | Runs several API calls in sequence (e.g. log in, then call an endpoint), checking every step and chaining values between them. |
 | `chatbot` | Sends a test message to a chatbot (REST or WebSocket) and checks that it answers sensibly. |
 | `websocket` | Opens a WebSocket connection, optionally sends a message, and checks the reply. |
-| `webpage_speed` | Runs a Lighthouse test on a page and tracks performance score and Core Web Vitals over time. |
 | `dns` | Checks that DNS records resolve, and optionally that they match expected values. |
 | `defacement` | Detects a changed or hacked page by comparing content against a baseline (required/forbidden text, change %). |
 | `ping` | Sends ICMP pings to a host and measures packet loss and latency. |

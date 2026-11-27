@@ -6,7 +6,11 @@ const config = require('../config');
 const { logger } = require('../common/logger');
 
 const QUEUES = {
-  check: { retryLimit: 0, expireInSeconds: 120, retentionMinutes: 30 },
+  // expireInSeconds must exceed the slowest registered check type's own hard timeout (see
+  // checks/execute.js's per-type grace period) or pg-boss kills the job before that check's own
+  // timeout logic ever gets to produce a clean failure message. webpage_speed's Lighthouse run can
+  // take timeoutMs (up to 120000ms by default) + a 130s grace, so 300s covers it with headroom.
+  check: { retryLimit: 0, expireInSeconds: 300, retentionMinutes: 30 },
   mailCommand: { retryLimit: 3, retryDelay: 5, retryBackoff: true, expireInSeconds: 120, retentionMinutes: 60 },
 };
 

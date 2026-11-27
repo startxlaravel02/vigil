@@ -2,7 +2,7 @@
 // marked `internal` below so they never show up as a selectable monitor type — results/website-enrichment.js
 // calls their run() directly as side-checks for the website monitor's Security & Domain tab.
 const defs = [
-  require('./website'), require('./file-upload'), require('./ssl'), require('./domain-expiry'), require('./blocklist'),
+  require('./website'), require('./file-upload'), require('./webpage-speed'), require('./ssl'), require('./domain-expiry'), require('./blocklist'),
 ];
 
 const registry = Object.fromEntries(defs.map((d) => [d.type, d]));
