@@ -68,6 +68,33 @@ async function audit(config, timeoutMs, allowPrivate) {
   }
 }
 
+// Pre-aggregated, not the raw per-resource list — Lighthouse's network-requests audit can have
+// 20-70+ items on a busy page, which would risk the 30KB cap results.service.js enforces on the
+// details JSONB column. Grouping by content-type and by domain stays at most a few dozen keys even
+// on a complex page (measured ~300 bytes for a real 7-resource page), so it's safe to always store.
+function summarizeResources(lhr) {
+  const items = lhr.audits['network-requests']?.details?.items || [];
+  let mainHost = null;
+  try { mainHost = new URL(lhr.mainDocumentUrl).hostname; } catch { /* leave null */ }
+  const byType = {};
+  const byDomain = {};
+  let totalSize = 0;
+  for (const i of items) {
+    const size = i.transferSize || 0;
+    totalSize += size;
+    const type = i.resourceType || 'Other';
+    (byType[type] ||= { count: 0, size: 0 }).count += 1;
+    byType[type].size += size;
+    let host;
+    try { host = new URL(i.url).hostname; } catch { host = 'unknown'; }
+    const d = (byDomain[host] ||= { count: 0, size: 0, durationMs: 0, firstParty: mainHost ? (host === mainHost || host.endsWith(`.${mainHost}`)) : null });
+    d.count += 1;
+    d.size += size;
+    d.durationMs += Math.max(0, (i.networkEndTime || 0) - (i.networkRequestTime || 0));
+  }
+  return { totalRequests: items.length, totalSize, byType, byDomain };
+}
+
 async function run(config, ctx) {
   try {
     await resolveGuarded(new URL(config.url).hostname, { allowPrivate: ctx.allowPrivate });
@@ -88,7 +115,7 @@ async function run(config, ctx) {
       score, lcpMs: round(a['largest-contentful-paint'].numericValue), cls: round(a['cumulative-layout-shift'].numericValue, 3),
       tbtMs: round(a['total-blocking-time'].numericValue), fcpMs: round(a['first-contentful-paint'].numericValue), speedIndexMs: round(a['speed-index'].numericValue),
     };
-    const fields = { responseMs, metrics, details: { device: config.device, finalUrl: lhr.finalDisplayedUrl } };
+    const fields = { responseMs, metrics, details: { device: config.device, finalUrl: lhr.finalDisplayedUrl, resourceSummary: summarizeResources(lhr) } };
     if (score < config.minScore) return fail(`Performance score ${score} is below ${config.minScore}`, { ...fields, reason: 'assertion' });
     if (config.maxLcpMs && metrics.lcpMs > config.maxLcpMs) return fail(`LCP ${metrics.lcpMs} ms is above ${config.maxLcpMs} ms`, { ...fields, reason: 'assertion' });
     return pass({ ...fields, message: `Score ${score}, LCP ${metrics.lcpMs} ms` });

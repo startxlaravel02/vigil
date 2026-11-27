@@ -19,6 +19,7 @@ import UptimeStrip from '@/components/charts/UptimeStrip.vue';
 import MonitorCharts from './MonitorCharts.vue';
 import MonitorChecks from './MonitorChecks.vue';
 import MonitorSecurity from './MonitorSecurity.vue';
+import MonitorWebSummary from './MonitorWebSummary.vue';
 import GeoMap from '@/components/charts/GeoMap.vue';
 import { rangeParams } from './rangeUtil';
 import { percent, interval, ago, duration, dateTime, titleCase } from '@/utils/format';
@@ -57,6 +58,7 @@ const tabs = computed(() => [
   { value: 'overview', label: 'Overview' },
   { value: 'checks', label: 'Checks' },
   ...(m.value?.type === 'website' ? [{ value: 'security', label: 'Security & Domain' }] : []),
+  ...(m.value?.type === 'webpage_speed' ? [{ value: 'webSummary', label: 'Webpage Summary' }] : []),
   { value: 'config', label: 'Configuration' },
 ]);
 
@@ -125,6 +127,8 @@ async function remove() {
       <MonitorChecks v-else-if="tab === 'checks'" :id="id" />
 
       <MonitorSecurity v-else-if="tab === 'security'" :id="id" />
+
+      <MonitorWebSummary v-else-if="tab === 'webSummary'" :id="id" />
 
       <div v-else class="col" style="gap: 12px">
         <CodeBlock label="Configuration" :code="JSON.stringify({ config: m.config, thresholds: m.thresholds, intervalSec: m.intervalSec, timeoutMs: m.timeoutMs, failureThreshold: m.failureThreshold, recoveryThreshold: m.recoveryThreshold, locations: m.locationNames }, null, 2)" />

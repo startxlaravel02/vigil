@@ -4,6 +4,36 @@ Running log of what's actually been built, in plain terms, newest first. For the
 types removed/restored in the focus-narrowing pass, see `docs/REMOVED-MONITOR-TYPES.md`. For durable
 architectural reasoning, see `docs/DECISIONS.md`.
 
+## 2026-11-28 — Webpage Summary / Domain Summary tab for Webpage Speed monitors
+
+Added a new "Webpage Summary" tab to the `webpage_speed` monitor's detail page, matching the
+Webpage Summary / Domain Summary tabs on Site24x7's Page Speed monitor (explicitly requested from
+screenshots of those two tabs — their "Page Summary" per-resource waterfall tab, Apdex Score, RUM
+sections and multi-browser comparison were explicitly excluded from this pass).
+
+Shows: request/object counts, image/script/CSS counts and sizes, total page size, four pie charts
+(content breakdown by requests, by size, by response time, and by domain), a domain table
+(First-Party/CDN/Third-Party, request count, size), and two 24-hour trend charts (requests and
+duration per domain).
+
+All of this comes from data Lighthouse was already computing on every check
+(`lhr.audits['network-requests']`) but Vigil wasn't extracting. `webpage-speed/index.js` now
+aggregates it into a small per-type/per-domain rollup (`resourceSummary`) stored in the check's
+existing `details` JSONB field — **not** the raw per-resource list, which could run to 20-70+ items
+on a busy page and risk the existing 30KB truncation on that column; the aggregated version
+measured ~300 bytes on a real page. The same summary is mirrored into `monitor_state.enrichment`
+(the existing pattern `website` monitors already use for their Security & Domain tab) for the
+"current" view, and the 24-hour trend charts read it straight back out of check history — no new
+table, no new write path beyond what every check already does.
+
+One thing worth knowing: this only populates after a **saved** monitor actually runs a check (its
+schedule, or "Check now" on the saved monitor) — the unsaved-form "Test now" button doesn't go
+through the pipeline that writes this data, so it won't show anything there. The tab says this
+plainly when there's no data yet rather than looking broken.
+
+New frontend component: `PieChart.vue` (`frontend/src/components/charts/`) — no pie chart wrapper
+existed yet even though ECharts' pie type was already registered.
+
 ## 2026-11-28 — Webpage Speed (Lighthouse) monitor restored
 
 Reached Site24x7's "Webpage Speed (Browser)" monitor while going through their feature set one type

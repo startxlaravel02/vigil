@@ -116,6 +116,23 @@ class MonitorDataService {
     return { data: camelAll(rows) };
   }
 
+  // Per-domain request/duration history for the Webpage Speed monitor's Domain Summary trend
+  // charts. Reads straight off the resourceSummary already stored in each check's own `details`
+  // JSONB (see checks/webpage-speed/index.js) — no new table, this is a read-only aggregation over
+  // data already being recorded for every check.
+  async webpageDomainTrend(auth, publicId, q) {
+    const m = await this.monitors.getRow(auth, publicId);
+    const { from, to } = range(q, DAY);
+    const rows = await this.db.query(
+      `SELECT r.checked_at AS ts, d.key AS domain, (d.value->>'count')::int AS requests, (d.value->>'durationMs')::numeric AS duration_ms
+       FROM check_results r, jsonb_each(r.details -> 'resourceSummary' -> 'byDomain') d
+       WHERE r.monitor_id = $1 AND r.checked_at BETWEEN $2 AND $3 AND NOT r.is_confirmation
+       ORDER BY r.checked_at`, [m.id, from, to]);
+    const out = {};
+    for (const r of camelAll(rows)) (out[r.domain] ||= []).push({ ts: r.ts, requests: r.requests, durationMs: r.durationMs });
+    return { from, to, data: out };
+  }
+
   async uptimeStrip(auth, publicId, days = 90) {
     const m = await this.monitors.getRow(auth, publicId);
     const rows = await this.db.query(

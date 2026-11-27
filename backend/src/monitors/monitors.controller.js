@@ -79,6 +79,9 @@ class MonitorsController {
   @Get(':id/state') @Perm('view') @Bind(Auth(), id)
   state(auth, mid) { return this.data.state(auth, mid); }
 
+  @Get(':id/webpage-domains') @Perm('view') @Bind(Auth(), id, ZQuery(rangeQuery))
+  webpageDomains(auth, mid, q) { return this.data.webpageDomainTrend(auth, mid, q); }
+
   @Get(':id/incidents') @Perm('view') @Bind(Auth(), id, ZQuery(limitQuery))
   incidents(auth, mid, q) { return this.data.incidents(auth, mid, q); }
 

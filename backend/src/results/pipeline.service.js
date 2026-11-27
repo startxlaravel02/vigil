@@ -62,6 +62,9 @@ class PipelineService {
     if (!result.ok) stats.checksFailed += 1;
     await this.alarms.process(monitor, { result, resultRow, isPrimary, isConfirmation, inMaintenance, locationId });
     if (monitor.type === 'website' && isPrimary && !isConfirmation) this.enrichWebsite(monitor);
+    if (monitor.type === 'webpage_speed' && isPrimary && !isConfirmation && result.details?.resourceSummary) {
+      this.enrichWebpageSpeed(monitor, result.details.resourceSummary);
+    }
     return resultRow;
   }
 
@@ -73,6 +76,18 @@ class PipelineService {
       if (patch) await this.db.query('UPDATE monitor_state SET enrichment = enrichment || $2::jsonb WHERE monitor_id = $1', [monitor.id, JSON.stringify(patch)]);
     } catch (err) {
       logger.warn({ err, monitorId: monitor.id }, 'website enrichment failed');
+    }
+  }
+
+  // No throttling needed here (unlike enrichWebsite's slow third-party lookups) — the Lighthouse
+  // audit already ran as part of the check itself, so this is just mirroring data that already
+  // exists into the "latest state" column for the monitor detail page's Webpage Summary tab.
+  async enrichWebpageSpeed(monitor, resourceSummary) {
+    try {
+      const patch = { resourceSummary: { ...resourceSummary, checkedAt: new Date().toISOString() } };
+      await this.db.query('UPDATE monitor_state SET enrichment = enrichment || $2::jsonb WHERE monitor_id = $1', [monitor.id, JSON.stringify(patch)]);
+    } catch (err) {
+      logger.warn({ err, monitorId: monitor.id }, 'webpage speed enrichment failed');
     }
   }
 
