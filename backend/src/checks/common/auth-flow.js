@@ -66,14 +66,26 @@ async function obtain(auth, timeoutMs, allowPrivate) {
   return auth.type === 'login' ? doLogin(auth, timeoutMs, allowPrivate) : doRefresh(auth, timeoutMs, allowPrivate);
 }
 
+function expired(cached) {
+  return !cached || (cached.expiresAt && cached.expiresAt < Date.now());
+}
+
 // Resolves auth for one request. Static types (none/basic/bearer/apikey) just delegate to applyAuth.
-// Dynamic types reuse a cached token when it's still valid, otherwise log in / refresh and cache the result.
+// Dynamic types reuse a cached token when it's still valid, otherwise log in / refresh and cache the
+// result. The actual fetch is wrapped in ctx.authCache.inFlight so that if several checks for the
+// same monitor (e.g. two locations) need a fresh token at the same moment, only one login/refresh
+// happens — the rest await that same call instead of racing it and stomping on each other's token.
 async function resolveAuth(auth, ctx, headersOut, url) {
   if (!auth || !DYNAMIC.has(auth.type)) return applyAuth(auth, headersOut, url);
   let cached = ctx.authCache.get();
-  if (!cached || (cached.expiresAt && cached.expiresAt < Date.now())) {
-    cached = await obtain(auth.type === 'oauth2_refresh' && cached?.refreshToken ? { ...auth, refreshToken: cached.refreshToken } : auth, ctx.timeoutMs, ctx.allowPrivate);
-    ctx.authCache.set(cached);
+  if (expired(cached)) {
+    cached = await ctx.authCache.inFlight(async () => {
+      const latest = ctx.authCache.get();
+      if (!expired(latest)) return latest; // someone else already refreshed while we were waiting
+      const fresh = await obtain(auth.type === 'oauth2_refresh' && latest?.refreshToken ? { ...auth, refreshToken: latest.refreshToken } : auth, ctx.timeoutMs, ctx.allowPrivate);
+      ctx.authCache.set(fresh);
+      return fresh;
+    });
   }
   inject(auth, cached.token, headersOut);
   return url;
@@ -83,9 +95,11 @@ async function resolveAuth(auth, ctx, headersOut, url) {
 // Returns false for static auth types, where retrying the same credentials can't help.
 async function reauth(auth, ctx, headersOut) {
   if (!auth || !DYNAMIC.has(auth.type)) return false;
-  ctx.authCache.set(null);
-  const cached = await obtain(auth, ctx.timeoutMs, ctx.allowPrivate);
-  ctx.authCache.set(cached);
+  const cached = await ctx.authCache.inFlight(async () => {
+    const fresh = await obtain(auth, ctx.timeoutMs, ctx.allowPrivate);
+    ctx.authCache.set(fresh);
+    return fresh;
+  });
   inject(auth, cached.token, headersOut);
   return true;
 }

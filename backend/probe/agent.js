@@ -10,6 +10,7 @@ const TOKEN = process.env.VIGIL_PROBE_TOKEN;
 const CONCURRENCY = Number(process.env.PROBE_CONCURRENCY || 5);
 const VERSION = '1.0.0';
 const authCaches = new Map();
+const authInFlight = new Map();
 
 if (!TOKEN) {
   console.error('VIGIL_PROBE_TOKEN is required');
@@ -28,7 +29,14 @@ async function runJob(job) {
   const def = getCheck(job.type);
   const result = await execute(def, job.config, {
     timeoutMs: job.timeoutMs, allowPrivate: job.allowPrivate, monitorId: null, previousMetrics: null, baseline: { get: async () => null, set: async () => {} },
-    authCache: { get: () => authCaches.get(job.monitorId), set: (v) => authCaches.set(job.monitorId, v) },
+    authCache: {
+      get: () => authCaches.get(job.monitorId),
+      set: (v) => authCaches.set(job.monitorId, v),
+      inFlight: (fn) => {
+        if (!authInFlight.has(job.monitorId)) authInFlight.set(job.monitorId, fn().finally(() => authInFlight.delete(job.monitorId)));
+        return authInFlight.get(job.monitorId);
+      },
+    },
   });
   await api('results', { jobId: job.jobId, monitorId: job.monitorId, confirm: job.confirm, result });
 }
