@@ -14,6 +14,18 @@ function extract(json, path) {
   return v === undefined || v === null ? undefined : v;
 }
 
+// Surfaces *why* a login/refresh failed instead of just the status code — most APIs (Laravel's
+// validation errors especially) put the actual reason in the body, which otherwise gets thrown away.
+function bodySnippet(body) {
+  const json = parseJson(body);
+  if (json && typeof json === 'object') {
+    if (json.errors) return `: ${JSON.stringify(json.errors)}`;
+    if (json.message) return `: ${json.message}`;
+  }
+  const text = body?.toString('utf8').trim();
+  return text ? `: ${text.slice(0, 300)}` : '';
+}
+
 function inject(auth, token, headersOut) {
   if (auth.injectAs === 'cookie') headersOut.cookie = token;
   else headersOut[(auth.headerName || 'Authorization').toLowerCase()] = auth.injectAs === 'custom_header' ? token : `Bearer ${token}`;
@@ -26,7 +38,7 @@ async function doLogin(auth, timeoutMs, allowPrivate) {
     headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: auth.method === 'GET' ? undefined : JSON.stringify(payload),
   });
-  if (res.status < 200 || res.status >= 300) throw new Error(`Login failed with status ${res.status}`);
+  if (res.status < 200 || res.status >= 300) throw new Error(`Login failed with status ${res.status}${bodySnippet(res.body)}`);
   if (auth.injectAs === 'cookie') {
     const setCookie = res.headers['set-cookie'];
     if (!setCookie) throw new Error('Login response had no Set-Cookie header');
@@ -48,7 +60,7 @@ async function doRefresh(auth, timeoutMs, allowPrivate) {
     headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
     body: params.toString(),
   });
-  if (res.status < 200 || res.status >= 300) throw new Error(`Token refresh failed with status ${res.status}`);
+  if (res.status < 200 || res.status >= 300) throw new Error(`Token refresh failed with status ${res.status}${bodySnippet(res.body)}`);
   const json = parseJson(res.body);
   const token = extract(json, auth.accessTokenPath);
   if (!token) throw new Error(`Refresh response has no access token at ${auth.accessTokenPath}`);
