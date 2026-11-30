@@ -38,4 +38,18 @@ export const TYPE_GUIDE = {
       'Keep the interval reasonable (15+ minutes) — this sends a real email and does two real network round-trips every check.',
     ],
   },
+  mail_server: {
+    what: 'Connects to a mail server (SMTP, POP3 or IMAP) and checks it answers — a fast, lightweight "is it up" check. No email is sent; use Mail delivery for a full send-and-confirm-arrival test.',
+    fields: [
+      ['host', 'Mail server to connect to.', 'mail.example.com'],
+      ['protocol', 'smtp, pop3 or imap.', 'smtp'],
+      ['port', 'Optional. Defaults based on protocol + tlsMode (e.g. SMTP: 587 STARTTLS, 465 TLS, 25 none).', '465'],
+      ['tlsMode', 'none, starttls, or tls (connect straight into TLS, no upgrade step).', 'tls'],
+      ['login', 'Optional username + password. If given, the check also confirms login is accepted.', 'alerts@example.com'],
+    ],
+    tips: [
+      'Without login, this only confirms the server is reachable and answers the greeting/handshake correctly — much faster than Mail delivery, so it can run every few minutes.',
+      'If a port that should support STARTTLS times out, try the direct-TLS port instead (e.g. 465 instead of 587 for SMTP) — some hosts block the plain port entirely.',
+    ],
+  },
 };

@@ -4,6 +4,32 @@ Running log of what's actually been built, in plain terms, newest first. For the
 types removed/restored in the focus-narrowing pass, see `docs/REMOVED-MONITOR-TYPES.md`. For durable
 architectural reasoning, see `docs/DECISIONS.md`.
 
+## 2026-11-30 — Mail Server monitor restored
+
+Reached Site24x7's "Add an SMTP Server" monitor and compared it against the already-restored
+`mail_delivery`. They're genuinely different: `mail_server` just connects and does a protocol
+handshake (SMTP/POP3/IMAP greeting, optional STARTTLS/TLS upgrade, optional login) — no email is
+sent, so it's fast (under 2s typical) and cheap enough to run every few minutes, unlike
+`mail_delivery`'s full send-then-poll-for-arrival test (5-10+ seconds). Restored verbatim from git
+history (commit `351531e`) — same pattern as the other restorations, no code changes needed since
+the shared `LineClient` helper it depends on was untouched.
+
+Verified against real targets: config validation (missing host, invalid protocol), the SSRF guard
+blocking a loopback target, a clean failure message against an unreachable host, and a real
+connect-and-greeting check against siteffects.com's own mail server for both SMTP (port 465/TLS)
+and IMAP (port 993/TLS) — both returned the server's real greeting banner.
+
+Hit a real, confirmed-not-a-bug snag during testing: TLS to the server's IP intermittently timed
+out while TLS to its hostname worked instantly — isolated down to raw TCP connect vs. TLS-to-IP vs.
+TLS-to-hostname, confirming it was the server/firewall rejecting direct-IP TLS connections
+(something Vigil's SSRF guard always does, by design, to prevent DNS-rebinding — it resolves the
+host once and connects to that exact IP). The user adjusted something server-side (likely an IP
+allowlist) and it started working consistently afterward — no code change needed, but worth noting
+as a real-world interaction between the IP-pinning SSRF defense and servers that gate TLS by
+expected hostname/IP-reputation at the firewall layer.
+
+Not yet pushed — kept local per request until the user has tested it themselves.
+
 ## 2026-11-28 — Mail Delivery monitor restored
 
 Reached Site24x7's "Mail Delivery" monitor while going through their feature set. Unlike

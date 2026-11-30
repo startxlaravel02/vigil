@@ -21,6 +21,12 @@ mail-product types (`mail_server`, `mailbox_sync`), this one isn't part of the r
 mailbox-client feature — it's a standalone delivery check (send via SMTP, confirm arrival via
 IMAP/POP3) with no dependency on anything else that was removed.
 
+`mail_server` was removed in this pass but **restored** (2026-11-30) — compared against Site24x7's
+"Add an SMTP Server" monitor and confirmed it's a genuinely different, faster check than
+`mail_delivery`: connects and does a protocol handshake (SMTP/POP3/IMAP, optional login) with no
+email sent, versus `mail_delivery`'s full send-and-confirm-arrival test. Like `mail_delivery`,
+standalone — no dependency on the removed mailbox-client feature.
+
 `ssl`, `domain_expiry` and `blocklist` were **not** removed — they're no longer separately
 selectable monitor types, but their check logic stays in the codebase (`backend/src/checks/{ssl,domain-expiry,blocklist}/`)
 and runs automatically as side-checks on every Website monitor, surfaced on its "Security & Domain" tab.
@@ -37,7 +43,6 @@ and runs automatically as side-checks on every Website monitor, surfaced on its 
 | `port` | Checks that a TCP port accepts connections (optionally sending/expecting specific bytes) — SSH, databases, game servers, etc. |
 | `mysql` | Logs in to MySQL/MariaDB and runs a health query, checking query time and connection pool usage. |
 | `postgres` | Logs in to PostgreSQL, checking connection, query time and replication lag. |
-| `mail_server` | Connects to a mail server (SMTP/IMAP/POP3) and optionally logs in. |
 | `mailbox_sync` | Monitored the health of an IMAP mailbox sync (part of the removed mailbox/mail-client feature). |
 | `heartbeat` | Push monitor for cron jobs/backups — the job calls Vigil's ingest URL; Vigil alerts when the call stops arriving. |
 | `node_metrics` | Received pushed metrics from a Node.js app (event loop lag, heap, request/error rate). |
